@@ -203,7 +203,9 @@ fun SettingsSliderRow(
     valueRange: ClosedFloatingPointRange<Float>,
     unit: String = "",
     onValueChange: (Float) -> Unit,
-    formatValue: (Float) -> String = { "${it.roundToInt()}$unit" }
+    formatValue: (Float) -> String = { "${it.roundToInt()}$unit" },
+    subtitle: String? = null,
+    testTag: String = ""
 ) {
     Column(
         modifier = Modifier
@@ -218,7 +220,8 @@ fun SettingsSliderRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
             )
             Text(
                 text = formatValue(value),
@@ -226,10 +229,18 @@ fun SettingsSliderRow(
                 color = MaterialTheme.colorScheme.primary
             )
         }
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Slider(
             value = value.coerceIn(valueRange.start, valueRange.endInclusive),
             onValueChange = onValueChange,
-            valueRange = valueRange
+            valueRange = valueRange,
+            modifier = if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier
         )
     }
 }

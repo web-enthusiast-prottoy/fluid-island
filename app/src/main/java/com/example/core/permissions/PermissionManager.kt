@@ -129,4 +129,26 @@ class PermissionManager(private val context: Context) {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    fun statusBarNotificationSettingsIntent(): Intent {
+        val candidates = listOf(
+            Intent("android.settings.STATUS_BAR_SETTINGS"),
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+            Intent(Settings.ACTION_DISPLAY_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS)
+        )
+        val pm = context.packageManager
+        val chosen = candidates.firstOrNull { pm.resolveActivity(it, 0) != null }
+            ?: Intent(Settings.ACTION_SETTINGS)
+        return chosen.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    fun launchSafely(intent: Intent) {
+        runCatching { context.startActivity(intent) }
+            .onFailure {
+                runCatching {
+                    context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+    }
 }

@@ -82,6 +82,66 @@ class IslandGeometryAndGestureTest {
     }
 
     @Test
+    fun `top offset allows moving pill edge down or up to 0dp and status bar cover spans full width`() {
+        val cutout = CutoutInfo(hasCutout = true, centerXPx = 540f, topPx = 30f, widthPx = 60f, heightPx = 60f, statusBarHeightPx = 100f)
+
+        val floatingSettings = IslandSettings(
+            position = PositionSettings(
+                coverStatusBarDuringAlerts = false,
+                verticalOffsetDp = -20f
+            )
+        )
+        val flushTopIdle = IslandGeometryCalculator.computeTarget(
+            state = IslandState.Idle(SystemStatus()),
+            settings = floatingSettings,
+            screenWidthPx = 1080,
+            screenHeightPx = 2400,
+            density = 3f,
+            cutout = cutout
+        )
+        assertEquals(0f, flushTopIdle.top, 0.5f)
+        assertFalse(flushTopIdle.isFullWidthCover)
+
+        val pushedDownSettings = IslandSettings(
+            position = PositionSettings(
+                coverStatusBarDuringAlerts = false,
+                verticalOffsetDp = 16f
+            )
+        )
+        val pushedDownCompact = IslandGeometryCalculator.computeTarget(
+            state = IslandState.Compact(
+                IslandNotification("k", "p", "a", "s", "t", "m", 0L, null, null, null, 3, null, false, false, false, false),
+                SystemStatus()
+            ),
+            settings = pushedDownSettings,
+            screenWidthPx = 1080,
+            screenHeightPx = 2400,
+            density = 3f,
+            cutout = cutout
+        )
+        assertTrue(pushedDownCompact.top > flushTopIdle.top)
+
+        val coverSettings = IslandSettings(
+            position = PositionSettings(
+                coverStatusBarDuringAlerts = true,
+                coverStatusBarInIdle = true
+            )
+        )
+        val coveredIdle = IslandGeometryCalculator.computeTarget(
+            state = IslandState.Idle(SystemStatus()),
+            settings = coverSettings,
+            screenWidthPx = 1080,
+            screenHeightPx = 2400,
+            density = 3f,
+            cutout = cutout
+        )
+        assertTrue(coveredIdle.isFullWidthCover)
+        assertEquals(0f, coveredIdle.top, 0.1f)
+        assertEquals(1080f, coveredIdle.width, 0.1f)
+        assertTrue(coveredIdle.height >= 100f)
+    }
+
+    @Test
     fun `gesture classifier differentiates swipe up, swipe right, and tap`() {
         assertEquals(
             GestureDecision.SWIPE_UP,

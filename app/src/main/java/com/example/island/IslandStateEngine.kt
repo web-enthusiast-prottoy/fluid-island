@@ -242,6 +242,9 @@ class IslandStateEngine(
 
     private fun presentNotification(notification: IslandNotification, forceExpand: Boolean) {
         queue.recordDisplayed(notification)
+        if (!notification.isSimulated && settings.notifications.autoClearNativeNotificationOnShow) {
+            onRequestDismissSystemNotification(notification.key)
+        }
         val shouldExpand = forceExpand ||
             settings.notifications.defaultArrivalState == NotificationArrivalState.EXPANDED
         if (shouldExpand) {

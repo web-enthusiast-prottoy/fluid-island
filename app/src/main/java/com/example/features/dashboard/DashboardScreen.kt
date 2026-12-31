@@ -117,12 +117,72 @@ fun DashboardScreen(
 
             // Health & Permissions
             SettingsSectionHeader("Service & Permission Health")
+            val aboveStatusBarActive = health.accessibilityServiceEnabled && settings.useAccessibilityBackend
+            if (!aboveStatusBarActive) {
+                SettingsGroup {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Fix Status Bar Overlap (Vivo OriginOS)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Text(
+                            text = "Standard overlay draws behind clock, network, and battery icons. Enable Fluid Island in Accessibility Settings so the island renders IN FRONT of the status bar (never reads screen content). If blocked on Android 13+, tap App Info -> 3-dot menu -> Allow restricted settings first.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    viewModel.updateSettings { it.copy(useAccessibilityBackend = true) }
+                                    viewModel.permissionManager.launchSafely(
+                                        viewModel.permissionManager.accessibilitySettingsIntent()
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("fix_overlap_accessibility_button")
+                            ) {
+                                Text("Enable Above-Bar Layer", maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    viewModel.permissionManager.launchSafely(
+                                        viewModel.permissionManager.appDetailsSettingsIntent()
+                                    )
+                                }
+                            ) {
+                                Text("App Info", maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
             SettingsGroup {
                 HealthRow(
                     label = "Overlay permission",
                     ok = health.coreOverlayReady,
                     actionLabel = if (health.coreOverlayReady) "Ready" else "Grant",
                     onAction = { context.startActivity(viewModel.permissionManager.overlaySettingsIntent()) }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HealthRow(
+                    label = "Above-status-bar layer",
+                    ok = aboveStatusBarActive,
+                    actionLabel = if (aboveStatusBarActive) "Above bar" else "Fix Overlap",
+                    onAction = {
+                        viewModel.updateSettings { it.copy(useAccessibilityBackend = true) }
+                        viewModel.permissionManager.launchSafely(
+                            viewModel.permissionManager.accessibilitySettingsIntent()
+                        )
+                    }
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 HealthRow(

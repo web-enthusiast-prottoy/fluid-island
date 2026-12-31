@@ -98,12 +98,26 @@ fun OnboardingScreen(
                 2 -> {
                     PermissionStepCard(
                         title = "System Overlay Access",
-                        description = "Allows Fluid Island to render above apps around the front camera cutout using TYPE_APPLICATION_OVERLAY.",
+                        description = "Allows Fluid Island to render above apps around the front camera cutout.",
                         granted = health.overlayGranted,
                         primaryButtonLabel = if (health.overlayGranted) "Overlay Granted" else "Grant Overlay Permission",
                         onPrimaryClick = { context.startActivity(viewModel.permissionManager.overlaySettingsIntent()) },
-                        secondaryNote = "Optional fallback: Accessibility overlay backend (never reads screen content) is available in Position settings if OriginOS restricts standard overlay placement.",
-                        onAppInfoClick = { context.startActivity(viewModel.permissionManager.accessibilitySettingsIntent()) }
+                        secondaryNote = "Important for Vivo OriginOS: Grant Accessibility Overlay Layer below so the island renders ABOVE clock, network, and battery icons (never reads screen content). If blocked on Android 13+, tap App Info -> 3-dot menu -> Allow restricted settings first.",
+                        onAppInfoClick = { context.startActivity(viewModel.permissionManager.appDetailsSettingsIntent()) }
+                    )
+                    PermissionStepCard(
+                        title = "Above-Status-Bar Layer (Recommended)",
+                        description = "Places Fluid Island above Vivo's status bar icons so network and battery indicators don't draw on top of the island.",
+                        granted = health.accessibilityServiceEnabled,
+                        primaryButtonLabel = if (health.accessibilityServiceEnabled) "Above-Bar Layer Active" else "Open Accessibility Settings",
+                        onPrimaryClick = {
+                            viewModel.updateSettings { it.copy(useAccessibilityBackend = true) }
+                            viewModel.permissionManager.launchSafely(
+                                viewModel.permissionManager.accessibilitySettingsIntent()
+                            )
+                        },
+                        secondaryNote = "Find 'Fluid Island' in Installed/Downloaded Services and enable it.",
+                        onAppInfoClick = { context.startActivity(viewModel.permissionManager.appDetailsSettingsIntent()) }
                     )
                 }
 

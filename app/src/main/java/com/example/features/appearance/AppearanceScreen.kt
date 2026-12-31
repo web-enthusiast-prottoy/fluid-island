@@ -65,7 +65,7 @@ fun AppearanceScreen(
                 SettingsSliderRow(
                     title = "Idle width",
                     value = app.idleWidthDp,
-                    valueRange = 150f..280f,
+                    valueRange = 150f..440f,
                     unit = " dp",
                     onValueChange = { v -> viewModel.updateSettings { it.copy(appearance = it.appearance.copy(idleWidthDp = v)) } }
                 )
@@ -85,7 +85,7 @@ fun AppearanceScreen(
                 SettingsSliderRow(
                     title = "Compact width",
                     value = app.compactWidthPercent,
-                    valueRange = 60f..96f,
+                    valueRange = 60f..100f,
                     unit = "%",
                     onValueChange = { v -> viewModel.updateSettings { it.copy(appearance = it.appearance.copy(compactWidthPercent = v)) } }
                 )
@@ -105,7 +105,7 @@ fun AppearanceScreen(
                 SettingsSliderRow(
                     title = "Expanded width",
                     value = app.expandedWidthPercent,
-                    valueRange = 70f..98f,
+                    valueRange = 70f..100f,
                     unit = "%",
                     onValueChange = { v -> viewModel.updateSettings { it.copy(appearance = it.appearance.copy(expandedWidthPercent = v)) } }
                 )

@@ -139,4 +139,32 @@ class IslandStateEngineTest {
         assertTrue(hidden is IslandState.Hidden)
         assertEquals(IslandState.HiddenReason.LOCK_SCREEN, (hidden as IslandState.Hidden).reason)
     }
+
+    @Test
+    fun `autoClearNativeNotificationOnShow clears real system notifications on presentation only`() = runTest {
+        val dismissedKeys = mutableListOf<String>()
+        val engine = IslandStateEngine(
+            filter = NotificationFilter(),
+            deduplicator = NotificationDeduplicator(),
+            queue = NotificationQueue(),
+            scope = backgroundScope,
+            onRequestDismissSystemNotification = { dismissedKeys.add(it) }
+        )
+        engine.dispatchAndWait(
+            IslandEvent.SettingsUpdated(
+                IslandSettings(
+                    notifications = NotificationSettings(
+                        persistentMode = true,
+                        autoClearNativeNotificationOnShow = true
+                    )
+                )
+            )
+        )
+
+        engine.dispatchAndWait(IslandEvent.NotificationReceived(notif("sim_1").copy(isSimulated = true)))
+        assertTrue(dismissedKeys.isEmpty())
+
+        engine.dispatchAndWait(IslandEvent.NotificationReceived(notif("real_1").copy(isSimulated = false)))
+        assertEquals(listOf("real_1"), dismissedKeys)
+    }
 }

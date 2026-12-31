@@ -24,7 +24,10 @@ data class IslandGeometry(
     val contentScale: Float = 1f,
     val visible: Boolean = true,
     val secondaryWidth: Float = 0f,
-    val secondaryAlpha: Float = 0f
+    val secondaryAlpha: Float = 0f,
+    val isFullWidthCover: Boolean = false,
+    val contentTop: Float = top,
+    val contentBottom: Float = top + height
 ) {
     val left: Float get() = centerX - width / 2f
     val right: Float get() = centerX + width / 2f
@@ -82,7 +85,12 @@ object IslandGeometryCalculator {
             }
         } + dp(if (stateSystemLandscape(state)) pos.landscapeVerticalOffsetDp else pos.verticalOffsetDp)
 
-        val clampedTop = baseTopPx.coerceIn(dp(2f), max(dp(2f), screenHeightPx * 0.25f))
+        val clampedTop = baseTopPx.coerceIn(0f, max(0f, screenHeightPx * 0.25f))
+        val canCoverStatusBar = pos.compatibilityMode != CompatibilityMode.FALLBACK
+        val statusBarBottomPx = max(
+            cutout.statusBarHeightPx + dp(2f),
+            if (cutout.hasCutout) cutout.topPx + cutout.heightPx + dp(6f) else dp(40f)
+        )
 
         return when (state) {
             is IslandState.Hidden -> {
@@ -101,65 +109,26 @@ object IslandGeometryCalculator {
             }
 
             is IslandState.Idle -> {
-                val targetW = dp(app.idleWidthDp).coerceIn(dp(120f), usableWidth)
-                val targetH = dp(app.idleHeightDp).coerceIn(dp(26f), dp(60f))
-                val radius = app.idleCornerRadiusDp.let { dp(it) }.coerceIn(dp(4f), targetH / 2f)
-                IslandGeometry(
-                    width = targetW,
-                    height = targetH,
-                    top = clampedTop,
-                    centerX = clampCenterX(cameraCenterX, targetW, screenWidthPx, safeMarginPx),
-                    cornerRadius = radius,
-                    contentAlpha = 1f,
-                    contentScale = 1f,
-                    visible = true
-                )
-            }
-
-            is IslandState.Compact -> {
-                val rawW = usableWidth * (app.compactWidthPercent / 100f)
-                val targetW = rawW.coerceIn(dp(180f), usableWidth)
-                val targetH = dp(app.compactHeightDp).coerceIn(dp(28f), dp(64f))
-                val radius = app.compactCornerRadiusDp.let { dp(it) }.coerceIn(dp(4f), targetH / 2f)
-                IslandGeometry(
-                    width = targetW,
-                    height = targetH,
-                    top = clampedTop,
-                    centerX = clampCenterX(cameraCenterX, targetW, screenWidthPx, safeMarginPx),
-                    cornerRadius = radius,
-                    contentAlpha = 1f,
-                    contentScale = 1f,
-                    visible = true
-                )
-            }
-
-            is IslandState.Expanded -> {
-                val rawW = usableWidth * (app.expandedWidthPercent / 100f)
-                val targetW = rawW.coerceIn(dp(240f), usableWidth)
-                val maxH = min(dp(app.expandedMaxHeightDp), screenHeightPx * 0.45f)
-                val desiredH = if (expandedContentHeightPx > 0f) expandedContentHeightPx else dp(176f)
-                val targetH = desiredH.coerceIn(dp(132f), max(dp(132f), maxH))
-                val radius = dp(app.expandedCornerRadiusDp).coerceIn(dp(12f), targetH / 2f)
-                IslandGeometry(
-                    width = targetW,
-                    height = targetH,
-                    top = clampedTop,
-                    centerX = clampCenterX(cameraCenterX, targetW, screenWidthPx, safeMarginPx),
-                    cornerRadius = radius,
-                    contentAlpha = 1f,
-                    contentScale = 1f,
-                    visible = true
-                )
-            }
-
-            is IslandState.LiveActivity -> {
-                if (state.expanded) {
-                    val rawW = usableWidth * (app.expandedWidthPercent / 100f)
-                    val targetW = rawW.coerceIn(dp(240f), usableWidth)
-                    val maxH = min(dp(app.expandedMaxHeightDp), screenHeightPx * 0.42f)
-                    val desiredH = if (expandedContentHeightPx > 0f) expandedContentHeightPx else dp(156f)
-                    val targetH = desiredH.coerceIn(dp(120f), max(dp(120f), maxH))
-                    val radius = dp(app.expandedCornerRadiusDp).coerceIn(dp(12f), targetH / 2f)
+                val targetH = dp(app.idleHeightDp).coerceIn(dp(26f), dp(64f))
+                if (canCoverStatusBar && pos.coverStatusBarInIdle) {
+                    val barBottom = max(statusBarBottomPx, clampedTop + targetH)
+                    val radius = dp(16f).coerceIn(dp(4f), barBottom / 2f)
+                    IslandGeometry(
+                        width = screenWidthPx.toFloat(),
+                        height = barBottom,
+                        top = 0f,
+                        centerX = screenWidthPx / 2f,
+                        cornerRadius = radius,
+                        contentAlpha = 1f,
+                        contentScale = 1f,
+                        visible = true,
+                        isFullWidthCover = true,
+                        contentTop = clampedTop.coerceAtLeast(0f),
+                        contentBottom = (clampedTop + targetH).coerceAtMost(barBottom)
+                    )
+                } else {
+                    val targetW = dp(app.idleWidthDp).coerceIn(dp(120f), usableWidth)
+                    val radius = app.idleCornerRadiusDp.let { dp(it) }.coerceIn(dp(4f), targetH / 2f)
                     IslandGeometry(
                         width = targetW,
                         height = targetH,
@@ -170,10 +139,30 @@ object IslandGeometryCalculator {
                         contentScale = 1f,
                         visible = true
                     )
+                }
+            }
+
+            is IslandState.Compact -> {
+                val targetH = dp(app.compactHeightDp).coerceIn(dp(28f), dp(64f))
+                if (canCoverStatusBar && pos.coverStatusBarDuringAlerts) {
+                    val barBottom = max(statusBarBottomPx, clampedTop + targetH)
+                    val radius = dp(18f).coerceIn(dp(4f), barBottom / 2f)
+                    IslandGeometry(
+                        width = screenWidthPx.toFloat(),
+                        height = barBottom,
+                        top = 0f,
+                        centerX = screenWidthPx / 2f,
+                        cornerRadius = radius,
+                        contentAlpha = 1f,
+                        contentScale = 1f,
+                        visible = true,
+                        isFullWidthCover = true,
+                        contentTop = clampedTop.coerceAtLeast(0f),
+                        contentBottom = (clampedTop + targetH).coerceAtMost(barBottom)
+                    )
                 } else {
-                    val rawW = usableWidth * (min(app.compactWidthPercent, 78f) / 100f)
-                    val targetW = rawW.coerceIn(dp(190f), usableWidth)
-                    val targetH = dp(app.compactHeightDp).coerceIn(dp(28f), dp(58f))
+                    val rawW = usableWidth * (app.compactWidthPercent / 100f)
+                    val targetW = rawW.coerceIn(dp(180f), usableWidth)
                     val radius = app.compactCornerRadiusDp.let { dp(it) }.coerceIn(dp(4f), targetH / 2f)
                     IslandGeometry(
                         width = targetW,
@@ -185,6 +174,115 @@ object IslandGeometryCalculator {
                         contentScale = 1f,
                         visible = true
                     )
+                }
+            }
+
+            is IslandState.Expanded -> {
+                val maxH = min(dp(app.expandedMaxHeightDp), screenHeightPx * 0.45f)
+                val desiredH = if (expandedContentHeightPx > 0f) expandedContentHeightPx else dp(176f)
+                val targetH = desiredH.coerceIn(dp(132f), max(dp(132f), maxH))
+                if (canCoverStatusBar && pos.coverStatusBarDuringAlerts) {
+                    val barBottom = max(statusBarBottomPx + dp(72f), targetH)
+                    val radius = dp(app.expandedCornerRadiusDp).coerceIn(dp(12f), barBottom / 2f)
+                    IslandGeometry(
+                        width = screenWidthPx.toFloat(),
+                        height = barBottom,
+                        top = 0f,
+                        centerX = screenWidthPx / 2f,
+                        cornerRadius = radius,
+                        contentAlpha = 1f,
+                        contentScale = 1f,
+                        visible = true,
+                        isFullWidthCover = true,
+                        contentTop = 0f,
+                        contentBottom = barBottom
+                    )
+                } else {
+                    val rawW = usableWidth * (app.expandedWidthPercent / 100f)
+                    val targetW = rawW.coerceIn(dp(240f), usableWidth)
+                    val radius = dp(app.expandedCornerRadiusDp).coerceIn(dp(12f), targetH / 2f)
+                    IslandGeometry(
+                        width = targetW,
+                        height = targetH,
+                        top = clampedTop,
+                        centerX = clampCenterX(cameraCenterX, targetW, screenWidthPx, safeMarginPx),
+                        cornerRadius = radius,
+                        contentAlpha = 1f,
+                        contentScale = 1f,
+                        visible = true
+                    )
+                }
+            }
+
+            is IslandState.LiveActivity -> {
+                if (state.expanded) {
+                    val maxH = min(dp(app.expandedMaxHeightDp), screenHeightPx * 0.42f)
+                    val desiredH = if (expandedContentHeightPx > 0f) expandedContentHeightPx else dp(156f)
+                    val targetH = desiredH.coerceIn(dp(120f), max(dp(120f), maxH))
+                    if (canCoverStatusBar && pos.coverStatusBarDuringAlerts) {
+                        val barBottom = max(statusBarBottomPx + dp(68f), targetH)
+                        val radius = dp(app.expandedCornerRadiusDp).coerceIn(dp(12f), barBottom / 2f)
+                        IslandGeometry(
+                            width = screenWidthPx.toFloat(),
+                            height = barBottom,
+                            top = 0f,
+                            centerX = screenWidthPx / 2f,
+                            cornerRadius = radius,
+                            contentAlpha = 1f,
+                            contentScale = 1f,
+                            visible = true,
+                            isFullWidthCover = true,
+                            contentTop = 0f,
+                            contentBottom = barBottom
+                        )
+                    } else {
+                        val rawW = usableWidth * (app.expandedWidthPercent / 100f)
+                        val targetW = rawW.coerceIn(dp(240f), usableWidth)
+                        val radius = dp(app.expandedCornerRadiusDp).coerceIn(dp(12f), targetH / 2f)
+                        IslandGeometry(
+                            width = targetW,
+                            height = targetH,
+                            top = clampedTop,
+                            centerX = clampCenterX(cameraCenterX, targetW, screenWidthPx, safeMarginPx),
+                            cornerRadius = radius,
+                            contentAlpha = 1f,
+                            contentScale = 1f,
+                            visible = true
+                        )
+                    }
+                } else {
+                    val targetH = dp(app.compactHeightDp).coerceIn(dp(28f), dp(58f))
+                    if (canCoverStatusBar && pos.coverStatusBarDuringAlerts) {
+                        val barBottom = max(statusBarBottomPx, clampedTop + targetH)
+                        val radius = dp(18f).coerceIn(dp(4f), barBottom / 2f)
+                        IslandGeometry(
+                            width = screenWidthPx.toFloat(),
+                            height = barBottom,
+                            top = 0f,
+                            centerX = screenWidthPx / 2f,
+                            cornerRadius = radius,
+                            contentAlpha = 1f,
+                            contentScale = 1f,
+                            visible = true,
+                            isFullWidthCover = true,
+                            contentTop = clampedTop.coerceAtLeast(0f),
+                            contentBottom = (clampedTop + targetH).coerceAtMost(barBottom)
+                        )
+                    } else {
+                        val rawW = usableWidth * (min(app.compactWidthPercent, 78f) / 100f)
+                        val targetW = rawW.coerceIn(dp(190f), usableWidth)
+                        val radius = app.compactCornerRadiusDp.let { dp(it) }.coerceIn(dp(4f), targetH / 2f)
+                        IslandGeometry(
+                            width = targetW,
+                            height = targetH,
+                            top = clampedTop,
+                            centerX = clampCenterX(cameraCenterX, targetW, screenWidthPx, safeMarginPx),
+                            cornerRadius = radius,
+                            contentAlpha = 1f,
+                            contentScale = 1f,
+                            visible = true
+                        )
+                    }
                 }
             }
 
@@ -218,7 +316,7 @@ object IslandGeometryCalculator {
         density: Float,
         cutout: CutoutInfo
     ): IslandZones {
-        val hPad = settings.appearance.horizontalPaddingDp * density
+        val hPad = (if (geometry.isFullWidthCover) max(settings.appearance.horizontalPaddingDp, 16f) else settings.appearance.horizontalPaddingDp) * density
         val clearance = settings.appearance.cameraClearanceDp * density
         val exclusionWidth = max(
             settings.position.cameraExclusionWidthDp * density,
@@ -232,11 +330,14 @@ object IslandGeometryCalculator {
             geometry.centerX
         }
 
+        val zoneTop = geometry.contentTop
+        val zoneBottom = max(zoneTop + 1f, geometry.contentBottom)
+
         val exclusionRect = RectF(
             camCenterX - exclusionHalf,
-            geometry.top,
+            zoneTop,
             camCenterX + exclusionHalf,
-            geometry.top + settings.appearance.compactHeightDp * density
+            zoneBottom
         )
 
         val leftStart = geometry.left + hPad
@@ -245,9 +346,9 @@ object IslandGeometryCalculator {
         val rightEnd = (geometry.right - hPad).coerceAtLeast(rightStart)
 
         return IslandZones(
-            leftZone = RectF(leftStart, geometry.top, leftEnd, geometry.bottom),
+            leftZone = RectF(leftStart, zoneTop, leftEnd, zoneBottom),
             cameraExclusion = exclusionRect,
-            rightZone = RectF(rightStart, geometry.top, rightEnd, geometry.bottom)
+            rightZone = RectF(rightStart, zoneTop, rightEnd, zoneBottom)
         )
     }
 

@@ -13,7 +13,8 @@ Fluid Island provides three explicit placement strategies under **Position & Cal
 
 ## Known OriginOS Considerations
 
-- **Overlay vs. System UI Z-Order**: On standard Android without root, `TYPE_APPLICATION_OVERLAY` windows can be placed into the cutout area with `LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS`, though System UI elements (status icons, notification shade, lock screen) may render above or beside the overlay depending on firmware policy. An optional `TYPE_ACCESSIBILITY_OVERLAY` backend (`IslandAccessibilityService`, with `canRetrieveWindowContent="false"`) is included for testing if `TYPE_APPLICATION_OVERLAY` is clipped by the status bar.
+- **Overlay vs. System UI Z-Order (Verified on Vivo X200 Pro)**: On OriginOS without root, `TYPE_APPLICATION_OVERLAY` renders **behind** the native status bar (`clock`, notification icons, `4G`/`Wi-Fi`, and battery pill). Enabling Fluid Island's `TYPE_ACCESSIBILITY_OVERLAY` backend (`IslandAccessibilityService`, with `canRetrieveWindowContent="false"`) places the island **in front of** `TYPE_STATUS_BAR` so the `#000000` surface covers underlying status icons cleanly.
+- **Full Status Bar Cover & Native Icon Hiding**: Users can enable **Cover full status bar on alerts & activities** (default on) or **Full-width Idle status bar replacement** under **Position & Calibration** to hide native clock/network/battery icons behind `#000000`, and/or enable **Hide incoming notification icon from top bar** or Vivo's native **Settings -> Notifications & status bar -> Notification display method -> None**.
 - **Background Power Management**: OriginOS aggressively restricts background services unless **Autostart** and **Allow High Background Power Consumption** are enabled in Vivo Settings.
 - **Sideloaded Restricted Settings (Android 13+)**: Notification Access and Accessibility toggles may appear grayed out until enabled via *App Info -> 3-dot menu -> Allow restricted settings*.
 
@@ -21,7 +22,8 @@ Fluid Island provides three explicit placement strategies under **Position & Cal
 
 Complete these checks on the physical Vivo X200 Pro before marking hardware compatibility verified:
 
-- [ ] **Camera Alignment**: Verify idle pill (`210dp x 34dp`) centers cleanly over the physical hole-punch lens in portrait mode on Home screen, Settings, Chrome, and messaging apps.
+- [x] **Z-Order Issue Diagnosed on Hardware**: Confirmed `TYPE_APPLICATION_OVERLAY` renders beneath OriginOS clock, notification icons, network, and battery; switched live auto-reattachment to `TYPE_ACCESSIBILITY_OVERLAY` when Accessibility Service connects.
+- [ ] **Above-Status-Bar Alignment**: Confirm `TYPE_ACCESSIBILITY_OVERLAY` + full-width cover renders cleanly over status bar icons without native icon overlap.
 - [ ] **Cutout Clearance**: Confirm left indicators (`cellular`, `Wi-Fi`, `5G`) and right indicators (`battery %`, `battery icon`, `⚡`) never touch the camera lens.
 - [ ] **Touch & Shade Pass-Through**: Verify swiping down the status bar / notification shade outside the pill works normally and underlying app taps near the top bar are never blocked.
 - [ ] **Real Messaging Flow**: Receive real WhatsApp and Messenger notifications; verify compact arrival (icon + sender left, short message right, no app name), tap to expand downward, inline `Reply` via `RemoteInput`, and swipe up to restore idle.

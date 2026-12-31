@@ -109,13 +109,21 @@ class FluidIslandView(
         isClickable = true
     }
 
+    private var lastSyncedTarget = IslandGeometry()
+    private val fullCoverRadii = FloatArray(8)
+
     fun setWindowOrigin(offsetX: Float, offsetY: Float) {
-        windowOffsetX = offsetX
-        windowOffsetY = offsetY
-        invalidate()
+        if (windowOffsetX != offsetX || windowOffsetY != offsetY) {
+            windowOffsetX = offsetX
+            windowOffsetY = offsetY
+            invalidate()
+        }
     }
 
     fun updateDisplayMetrics(widthPx: Int, heightPx: Int, cutout: CutoutInfo) {
+        if (screenWidthPx == widthPx && screenHeightPx == heightPx && cutoutInfo == cutout) {
+            return
+        }
         screenWidthPx = widthPx
         screenHeightPx = heightPx
         cutoutInfo = cutout
@@ -164,14 +172,24 @@ class FluidIslandView(
             expandedContentHeightPx = expandedHeight
         )
 
-        val unionRect = RectF(currentGeometry.boundsRect()).apply {
-            union(targetGeometry.boundsRect())
-            if (targetGeometry.secondaryWidth > 0f) {
-                right += targetGeometry.secondaryWidth + 12f * density
+        val targetChanged = snap || targetGeometry != lastSyncedTarget
+        if (targetChanged) {
+            lastSyncedTarget = targetGeometry
+            val unionRect = RectF(currentGeometry.boundsRect()).apply {
+                union(targetGeometry.boundsRect())
+                if (targetGeometry.secondaryWidth > 0f) {
+                    right += targetGeometry.secondaryWidth + 12f * density
+                }
+                if (!targetGeometry.isFullWidthCover) {
+                    inset(-4f * density, -4f * density)
+                }
+                left = left.coerceAtLeast(0f)
+                top = 0f
+                right = right.coerceAtMost(screenWidthPx.toFloat())
+                bottom = bottom.coerceAtLeast(1f)
             }
-            inset(-12f * density, -8f * density)
+            onBoundsWindowSync?.invoke(unionRect, snap)
         }
-        onBoundsWindowSync?.invoke(unionRect, snap)
 
         if (snap) {
             animationEngine.snapTo(targetGeometry)
@@ -213,8 +231,16 @@ class FluidIslandView(
     }
 
     private fun getCameraBottomOffsetInExpanded(): Float {
+        val cutoutTop = if (cutoutInfo.hasCutout && cutoutInfo.topPx >= 0f) cutoutInfo.topPx else 10f * density
         val cutoutH = if (cutoutInfo.hasCutout && cutoutInfo.heightPx > 0f) cutoutInfo.heightPx else 26f * density
-        return cutoutH + currentSettings.appearance.cameraClearanceDp * density
+        val baseOffset = if (currentSettings.position.coverStatusBarDuringAlerts &&
+            currentSettings.position.compatibilityMode != CompatibilityMode.FALLBACK
+        ) {
+            cutoutTop + cutoutH
+        } else {
+            cutoutH
+        }
+        return baseOffset + currentSettings.appearance.cameraClearanceDp * density
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -259,6 +285,17 @@ class FluidIslandView(
 
         val rect = g.boundsRect()
 
+        clipPath.reset()
+        if (g.isFullWidthCover) {
+            fullCoverRadii[0] = 0f; fullCoverRadii[1] = 0f
+            fullCoverRadii[2] = 0f; fullCoverRadii[3] = 0f
+            fullCoverRadii[4] = g.cornerRadius; fullCoverRadii[5] = g.cornerRadius
+            fullCoverRadii[6] = g.cornerRadius; fullCoverRadii[7] = g.cornerRadius
+            clipPath.addRoundRect(rect, fullCoverRadii, Path.Direction.CW)
+        } else {
+            clipPath.addRoundRect(rect, g.cornerRadius, g.cornerRadius, Path.Direction.CW)
+        }
+
         // Optional shadow (disabled by default per spec)
         if (currentSettings.appearance.showShadow) {
             shadowPaint.color = Color.argb(90, 0, 0, 0)
@@ -269,11 +306,19 @@ class FluidIslandView(
         }
 
         // Solid black pill surface (or user-configured background)
-        canvas.drawRoundRect(rect, g.cornerRadius, g.cornerRadius, bgPaint)
+        if (g.isFullWidthCover) {
+            canvas.drawPath(clipPath, bgPaint)
+        } else {
+            canvas.drawRoundRect(rect, g.cornerRadius, g.cornerRadius, bgPaint)
+        }
 
         // Optional border (disabled by default per spec)
         if (currentSettings.appearance.showBorder) {
-            canvas.drawRoundRect(rect, g.cornerRadius, g.cornerRadius, borderPaint)
+            if (g.isFullWidthCover) {
+                canvas.drawPath(clipPath, borderPaint)
+            } else {
+                canvas.drawRoundRect(rect, g.cornerRadius, g.cornerRadius, borderPaint)
+            }
         }
 
         // Secondary bubble for MultipleActivities
@@ -288,8 +333,6 @@ class FluidIslandView(
         }
 
         // Clip interior content to island bounds
-        clipPath.reset()
-        clipPath.addRoundRect(rect, g.cornerRadius, g.cornerRadius, Path.Direction.CW)
         canvas.save()
         canvas.clipPath(clipPath)
 
@@ -455,6 +498,11 @@ class FluidIslandView(
             IndicatorType.LOW_BATTERY_ALERT -> {
                 if (status.battery.percentage in 0..currentSettings.indicators.lowBatteryThreshold && !status.battery.isCharging) 10f * density else 0f
             }
+            IndicatorType.CLOCK -> {
+                metaPaint.textSize = 10.5f * spScale
+                metaPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                metaPaint.measureText(formattedClockTime()) + 2f * density
+            }
         }
     }
 
@@ -528,8 +576,17 @@ class FluidIslandView(
                 badgePaint.style = Paint.Style.FILL
                 canvas.drawCircle(x + width / 2f, cy, 3.5f * density, badgePaint)
             }
+            IndicatorType.CLOCK -> {
+                metaPaint.textSize = 10.5f * spScale
+                metaPaint.color = Color.argb(intAlpha, 245, 247, 250)
+                metaPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                drawCenteredText(canvas, formattedClockTime(), x, cy, metaPaint)
+            }
         }
     }
+
+    private fun formattedClockTime(): String =
+        android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date())
 
     private fun drawCellularBars(canvas: Canvas, x: Float, cy: Float, width: Float, level: Int, alpha: Int) {
         val bars = 4

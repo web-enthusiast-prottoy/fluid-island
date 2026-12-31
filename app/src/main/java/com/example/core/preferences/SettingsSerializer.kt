@@ -83,6 +83,8 @@ object SettingsSerializer {
             put("hideInLandscape", p.hideInLandscape)
             put("hideInFullscreen", p.hideInFullscreen)
             put("compatibilityMode", p.compatibilityMode.name)
+            put("coverStatusBarDuringAlerts", p.coverStatusBarDuringAlerts)
+            put("coverStatusBarInIdle", p.coverStatusBarInIdle)
             put("landscapeHorizontalOffsetDp", p.landscapeHorizontalOffsetDp.toDouble())
             put("landscapeVerticalOffsetDp", p.landscapeVerticalOffsetDp.toDouble())
         })
@@ -131,6 +133,7 @@ object SettingsSerializer {
             put("autoExpand", n.autoExpand)
             put("hapticsOnArrival", n.hapticsOnArrival)
             put("dismissSystemNotification", n.dismissSystemNotification)
+            put("autoClearNativeNotificationOnShow", n.autoClearNativeNotificationOnShow)
             put("respectDoNotDisturb", n.respectDoNotDisturb)
             put("queueLimit", n.queueLimit)
             val overridesJson = JSONObject()
@@ -251,11 +254,11 @@ object SettingsSerializer {
                 AppearanceSettings(
                     backgroundColorHex = validHex(appearanceObj.optString("backgroundColorHex"), defaults.appearance.backgroundColorHex),
                     opacity = appearanceObj.optDouble("opacity", defaults.appearance.opacity.toDouble()).toFloat().coerceIn(0.1f, 1.0f),
-                    idleWidthDp = appearanceObj.optDouble("idleWidthDp", defaults.appearance.idleWidthDp.toDouble()).toFloat().coerceIn(130f, 320f),
+                    idleWidthDp = appearanceObj.optDouble("idleWidthDp", defaults.appearance.idleWidthDp.toDouble()).toFloat().coerceIn(130f, 480f),
                     idleHeightDp = idleH,
-                    compactWidthPercent = appearanceObj.optDouble("compactWidthPercent", defaults.appearance.compactWidthPercent.toDouble()).toFloat().coerceIn(55f, 98f),
+                    compactWidthPercent = appearanceObj.optDouble("compactWidthPercent", defaults.appearance.compactWidthPercent.toDouble()).toFloat().coerceIn(55f, 100f),
                     compactHeightDp = compactH,
-                    expandedWidthPercent = appearanceObj.optDouble("expandedWidthPercent", defaults.appearance.expandedWidthPercent.toDouble()).toFloat().coerceIn(65f, 98f),
+                    expandedWidthPercent = appearanceObj.optDouble("expandedWidthPercent", defaults.appearance.expandedWidthPercent.toDouble()).toFloat().coerceIn(65f, 100f),
                     expandedMaxHeightDp = appearanceObj.optDouble("expandedMaxHeightDp", defaults.appearance.expandedMaxHeightDp.toDouble()).toFloat().coerceIn(160f, 480f),
                     idleCornerRadiusDp = appearanceObj.optDouble("idleCornerRadiusDp", (idleH / 2f).toDouble()).toFloat().coerceIn(4f, idleH / 2f),
                     compactCornerRadiusDp = appearanceObj.optDouble("compactCornerRadiusDp", (compactH / 2f).toDouble()).toFloat().coerceIn(4f, compactH / 2f),
@@ -304,6 +307,8 @@ object SettingsSerializer {
                     hideInLandscape = posObj.optBoolean("hideInLandscape", defaults.position.hideInLandscape),
                     hideInFullscreen = posObj.optBoolean("hideInFullscreen", defaults.position.hideInFullscreen),
                     compatibilityMode = enumOrDefault(posObj.optString("compatibilityMode"), defaults.position.compatibilityMode),
+                    coverStatusBarDuringAlerts = posObj.optBoolean("coverStatusBarDuringAlerts", defaults.position.coverStatusBarDuringAlerts),
+                    coverStatusBarInIdle = posObj.optBoolean("coverStatusBarInIdle", defaults.position.coverStatusBarInIdle),
                     landscapeHorizontalOffsetDp = posObj.optDouble("landscapeHorizontalOffsetDp", 0.0).toFloat().coerceIn(-120f, 120f),
                     landscapeVerticalOffsetDp = posObj.optDouble("landscapeVerticalOffsetDp", 0.0).toFloat().coerceIn(-60f, 120f)
                 )
@@ -383,6 +388,7 @@ object SettingsSerializer {
                     autoExpand = notifObj.optBoolean("autoExpand", defaults.notifications.autoExpand),
                     hapticsOnArrival = notifObj.optBoolean("hapticsOnArrival", defaults.notifications.hapticsOnArrival),
                     dismissSystemNotification = notifObj.optBoolean("dismissSystemNotification", defaults.notifications.dismissSystemNotification),
+                    autoClearNativeNotificationOnShow = notifObj.optBoolean("autoClearNativeNotificationOnShow", defaults.notifications.autoClearNativeNotificationOnShow),
                     respectDoNotDisturb = notifObj.optBoolean("respectDoNotDisturb", defaults.notifications.respectDoNotDisturb),
                     queueLimit = notifObj.optInt("queueLimit", defaults.notifications.queueLimit).coerceIn(5, 50),
                     perAppOverrides = overrides

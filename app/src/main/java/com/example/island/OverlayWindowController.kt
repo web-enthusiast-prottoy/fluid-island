@@ -15,6 +15,9 @@ import com.example.core.diagnostics.DiagnosticsManager
 import com.example.core.diagnostics.OverlayBackendStatus
 import com.example.core.model.IslandSettings
 import com.example.core.model.IslandState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -28,12 +31,16 @@ class OverlayWindowController(
     private var isAttached = false
 
     private var accessibilityWindowManager: WindowManager? = null
+    private val _accessibilityAvailable = MutableStateFlow(false)
+    val accessibilityAvailable: StateFlow<Boolean> = _accessibilityAvailable.asStateFlow()
+
     private var currentCutout: CutoutInfo = CutoutInfo()
 
     val cutoutInfo: CutoutInfo get() = currentCutout
 
     fun registerAccessibilityWindowManager(wm: WindowManager?) {
         accessibilityWindowManager = wm
+        _accessibilityAvailable.value = (wm != null)
     }
 
     fun attachIfPermitted(
@@ -98,8 +105,14 @@ class OverlayWindowController(
             }
         }
 
-        view.onBoundsWindowSync = { bounds, _ ->
-            syncWindowBounds(bounds)
+        view.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+            if (right - left == layoutParams?.width) {
+                view.setWindowOrigin((layoutParams?.x ?: 0).toFloat(), 0f)
+            }
+        }
+
+        view.onBoundsWindowSync = { bounds, settled ->
+            syncWindowBounds(bounds, settled)
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
@@ -216,25 +229,39 @@ class OverlayWindowController(
         }
     }
 
-    private fun syncWindowBounds(bounds: RectF) {
+    private fun syncWindowBounds(bounds: RectF, settled: Boolean) {
         val view = overlayView ?: return
         val params = layoutParams ?: return
         val wm = activeWindowManager ?: return
         if (!isAttached) return
 
-        val left = floor(bounds.left.toDouble()).toInt().coerceAtLeast(0)
-        val top = floor(bounds.top.toDouble()).toInt().coerceAtLeast(0)
-        val w = ceil(bounds.width().toDouble()).toInt().coerceAtLeast(1)
-        val h = ceil(bounds.height().toDouble()).toInt().coerceAtLeast(1)
+        val (maxW, maxH) = readScreenSize(wm)
+        val left = floor(bounds.left.toDouble()).toInt().coerceIn(0, (maxW - 1).coerceAtLeast(0))
+        val top = 0
+        val w = ceil((bounds.right - left).toDouble()).toInt().coerceIn(1, (maxW - left).coerceAtLeast(1))
+        val h = ceil(bounds.bottom.toDouble()).toInt().coerceIn(1, maxH)
 
-        view.setWindowOrigin(left.toFloat(), top.toFloat())
+        val xChanged = params.x != left
+        val widthChanged = params.width != w
+        val boundsChanged = xChanged || params.y != top || widthChanged || params.height != h
 
-        if (params.x != left || params.y != top || params.width != w || params.height != h) {
-            params.x = left
-            params.y = top
-            params.width = w
-            params.height = h
-            runCatching { wm.updateViewLayout(view, params) }
+        if (!boundsChanged) {
+            view.setWindowOrigin(left.toFloat(), 0f)
+            return
+        }
+
+        params.x = left
+        params.y = top
+        params.width = w
+        params.height = h
+        runCatching { wm.updateViewLayout(view, params) }
+
+        if (!widthChanged) {
+            if (xChanged && !settled) {
+                view.postOnAnimation { view.setWindowOrigin(left.toFloat(), 0f) }
+            } else {
+                view.setWindowOrigin(left.toFloat(), 0f)
+            }
         }
     }
 }

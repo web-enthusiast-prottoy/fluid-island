@@ -168,6 +168,21 @@ class AppContainer(private val app: Application) {
             intervalMs = settings.indicators.networkSpeedIntervalMs
         )
     }
+
+    fun onAccessibilityServiceChanged(wm: android.view.WindowManager?) {
+        overlayWindowController.registerAccessibilityWindowManager(wm)
+        permissionManager.refresh()
+        if (wm != null) {
+            appScope.launch {
+                settingsRepository.update { cur ->
+                    if (cur.useAccessibilityBackend) cur else cur.copy(useAccessibilityBackend = true)
+                }
+                if (settingsRepository.settings.value.enabled) {
+                    com.example.services.IslandOverlayService.start(app)
+                }
+            }
+        }
+    }
 }
 
 class FluidIslandApplication : Application() {

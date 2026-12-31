@@ -21,14 +21,22 @@ class SettingsSerializerAndMigrationTest {
             appearance = AppearanceSettings(
                 idleWidthDp = 195f,
                 idleHeightDp = 36f,
+                compactWidthPercent = 100f,
                 showBorder = true
             ),
+            position = PositionSettings(
+                coverStatusBarDuringAlerts = true,
+                coverStatusBarInIdle = true,
+                verticalOffsetDp = 14f
+            ),
             indicators = IndicatorSettings(
-                leftIndicators = listOf(IndicatorType.WIFI, IndicatorType.NETWORK_TYPE, IndicatorType.CELLULAR_SIGNAL),
-                rightIndicators = listOf(IndicatorType.BATTERY_PERCENTAGE, IndicatorType.BATTERY_ICON)
+                leftIndicators = listOf(IndicatorType.CLOCK, IndicatorType.WIFI, IndicatorType.NETWORK_TYPE, IndicatorType.CELLULAR_SIGNAL),
+                rightIndicators = listOf(IndicatorType.BATTERY_PERCENTAGE, IndicatorType.BATTERY_ICON),
+                enabledIndicators = setOf(IndicatorType.CLOCK, IndicatorType.WIFI, IndicatorType.BATTERY_PERCENTAGE)
             ),
             notifications = NotificationSettings(
                 compactDurationSeconds = 10,
+                autoClearNativeNotificationOnShow = true,
                 perAppOverrides = mapOf(
                     "com.whatsapp" to PerAppOverride(
                         packageName = "com.whatsapp",
@@ -45,7 +53,12 @@ class SettingsSerializerAndMigrationTest {
         assertTrue(parsed.isSuccess)
         val restored = parsed.getOrThrow()
         assertEquals(195f, restored.appearance.idleWidthDp, 0.01f)
-        assertEquals(IndicatorType.WIFI, restored.indicators.leftIndicators.first())
+        assertEquals(100f, restored.appearance.compactWidthPercent, 0.01f)
+        assertTrue(restored.position.coverStatusBarDuringAlerts)
+        assertTrue(restored.position.coverStatusBarInIdle)
+        assertEquals(14f, restored.position.verticalOffsetDp, 0.01f)
+        assertEquals(IndicatorType.CLOCK, restored.indicators.leftIndicators.first())
+        assertTrue(restored.notifications.autoClearNativeNotificationOnShow)
         assertEquals(14, restored.notifications.perAppOverrides["com.whatsapp"]?.compactDurationSeconds)
     }
 

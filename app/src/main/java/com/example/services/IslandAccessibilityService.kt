@@ -17,8 +17,7 @@ class IslandAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         val wm = getSystemService(WindowManager::class.java)
-        appContainer.overlayWindowController.registerAccessibilityWindowManager(wm)
-        appContainer.permissionManager.refresh()
+        appContainer.onAccessibilityServiceChanged(wm)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -29,7 +28,6 @@ class IslandAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         super.onDestroy()
-        appContainer.overlayWindowController.registerAccessibilityWindowManager(null)
-        appContainer.permissionManager.refresh()
+        appContainer.onAccessibilityServiceChanged(null)
     }
 }

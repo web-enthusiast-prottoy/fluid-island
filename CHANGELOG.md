@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1-alpha (Vivo X200 Pro OriginOS Z-Order, Animation Smoothness & Positioning Fixes)
+- **Above-Status-Bar Z-Order Auto-Switch**: `IslandAccessibilityService` now automatically enables `useAccessibilityBackend` and triggers live `IslandOverlayService` re-attachment to `TYPE_ACCESSIBILITY_OVERLAY` without restarting the service; Dashboard & Onboarding highlight one-tap overlap resolution.
+- **Anti-Shake / 120Hz Animation Stability**: Eliminated redundant spring restarts and `WindowManager.updateViewLayout` relayout loops on unchanged display metrics or battery/network/timer ticks, locked overlay window `y = 0`, synced horizontal origin on layout commit, and attached update listeners cleanly across all 9 springs.
+- **Status Bar Coverage & Native Icon Hiding**: Added `coverStatusBarDuringAlerts` and `coverStatusBarInIdle` full-width flush-top `#000000` modes, `IndicatorType.CLOCK`, `autoClearNativeNotificationOnShow`, 100% width slider bounds, and a direct Vivo Status Bar Settings shortcut.
+- **Top Position Controls & Preview Polish**: Added dedicated **Top position (vertical offset)** & **Horizontal position** sliders with live preview reflection and fixed preview `FilterChip` label truncation using horizontal scroll.
+
 ## v1.0.0-alpha (Initial Complete Implementation)
 
 ### Core Overlay & Rendering

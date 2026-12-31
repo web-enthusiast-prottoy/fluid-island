@@ -6,7 +6,9 @@ import android.graphics.Color as AndroidColor
 import android.graphics.Paint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -149,7 +151,7 @@ fun LiveIslandPreviewCard(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (localState is IslandState.Expanded || (localState is IslandState.LiveActivity && (localState as IslandState.LiveActivity).expanded)) 210.dp else 72.dp)
+                .height(if (localState is IslandState.Expanded || (localState is IslandState.LiveActivity && (localState as IslandState.LiveActivity).expanded)) 216.dp else 84.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color(0xFF151922))
         ) {
@@ -202,14 +204,16 @@ fun LiveIslandPreviewCard(
                         statusBarHeightPx = 36f * density
                     )
                     view.updateDisplayMetrics(previewW, previewH, cutout)
-                    view.renderState(localState, settings.copy(position = settings.position.copy(verticalOffsetDp = 0f)), snap = false)
+                    view.renderState(localState, settings, snap = false)
                 }
             )
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             PreviewPresetMode.entries.forEach { mode ->
                 val selected = previewMode == mode
@@ -223,9 +227,7 @@ fun LiveIslandPreviewCard(
                             maxLines = 1
                         )
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("preview_mode_${mode.name.lowercase()}")
+                    modifier = Modifier.testTag("preview_mode_${mode.name.lowercase()}")
                 )
             }
         }

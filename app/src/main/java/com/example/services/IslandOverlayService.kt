@@ -139,19 +139,13 @@ class IslandOverlayService : Service(), IslandInteractionListener {
         val c = appContainer
         renderJob?.cancel()
         renderJob = serviceScope.launch {
-            var lastBackendKey: Boolean? = null
             combine(
                 c.stateEngine.state,
-                c.settingsRepository.settings
-            ) { state, settings -> state to settings }
+                c.settingsRepository.settings,
+                c.overlayWindowController.accessibilityAvailable
+            ) { state, settings, _ -> state to settings }
                 .collect { (state, settings) ->
-                    val useA11y = settings.useAccessibilityBackend
-                    if (lastBackendKey != useA11y) {
-                        lastBackendKey = useA11y
-                        c.overlayWindowController.attachIfPermitted(settings, this@IslandOverlayService)
-                    } else {
-                        c.overlayWindowController.attachIfPermitted(settings, this@IslandOverlayService)
-                    }
+                    c.overlayWindowController.attachIfPermitted(settings, this@IslandOverlayService)
                     c.overlayWindowController.render(state, settings)
                 }
         }

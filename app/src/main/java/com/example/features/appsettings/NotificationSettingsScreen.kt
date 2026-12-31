@@ -183,6 +183,13 @@ fun NotificationSettingsScreen(
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsSwitchRow(
+                    title = "Hide native status bar icon on arrival",
+                    subtitle = "Clears incoming notification from top bar & shade immediately when shown in Fluid Island",
+                    checked = n.autoClearNativeNotificationOnShow,
+                    onCheckedChange = { v -> viewModel.updateSettings { it.copy(notifications = it.notifications.copy(autoClearNativeNotificationOnShow = v)) } }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SettingsSwitchRow(
                     title = "Also dismiss system notification on swipe up",
                     subtitle = "Off by default (dismisses Fluid Island preview only)",
                     checked = n.dismissSystemNotification,

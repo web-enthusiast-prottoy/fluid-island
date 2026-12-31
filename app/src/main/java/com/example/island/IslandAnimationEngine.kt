@@ -77,7 +77,10 @@ class IslandAnimationEngine(
             contentScale = lerp(1f, 0.92f, damped),
             visible = true,
             secondaryWidth = lerp(baseGeometry.secondaryWidth, 0f, damped),
-            secondaryAlpha = (1f - damped * 1.3f).coerceIn(0f, 1f)
+            secondaryAlpha = (1f - damped * 1.3f).coerceIn(0f, 1f),
+            isFullWidthCover = baseGeometry.isFullWidthCover,
+            contentTop = baseGeometry.contentTop,
+            contentBottom = baseGeometry.contentBottom
         )
         current = interpolated
         syncHolders(interpolated)
@@ -90,6 +93,14 @@ class IslandAnimationEngine(
         systemReducedMotion: Boolean = false
     ) {
         dragOverrideActive = false
+        if (initialized && !dragOverrideActive && roughlySameGeometry(target, newTarget)) {
+            target = newTarget
+            if (!isRunning()) {
+                current = newTarget
+                onFrameUpdate(current)
+            }
+            return
+        }
         target = newTarget
 
         if (!initialized || (settings.respectReducedMotion && systemReducedMotion) || Looper.myLooper() == null) {
@@ -129,17 +140,24 @@ class IslandAnimationEngine(
 
         val updateListener = DynamicAnimation.OnAnimationUpdateListener { _, _, _ ->
             if (!dragOverrideActive) {
+                val curTop = topHolder.value
+                val curHeight = heightHolder.value.coerceAtLeast(0f)
+                val curContentTop = if (target.isFullWidthCover) target.contentTop else curTop
+                val curContentBottom = if (target.isFullWidthCover) target.contentBottom.coerceAtMost(curTop + curHeight) else curTop + curHeight
                 current = IslandGeometry(
                     width = widthHolder.value.coerceAtLeast(0f),
-                    height = heightHolder.value.coerceAtLeast(0f),
-                    top = topHolder.value,
+                    height = curHeight,
+                    top = curTop,
                     centerX = centerXHolder.value,
                     cornerRadius = radiusHolder.value.coerceAtLeast(0f),
                     contentAlpha = alphaHolder.value.coerceIn(0f, 1f),
                     contentScale = scaleHolder.value.coerceIn(0.75f, 1.15f),
                     visible = target.visible || alphaHolder.value > 0.02f,
                     secondaryWidth = secondaryWidthHolder.value.coerceAtLeast(0f),
-                    secondaryAlpha = secondaryAlphaHolder.value.coerceIn(0f, 1f)
+                    secondaryAlpha = secondaryAlphaHolder.value.coerceIn(0f, 1f),
+                    isFullWidthCover = target.isFullWidthCover,
+                    contentTop = curContentTop,
+                    contentBottom = curContentBottom.coerceAtLeast(curContentTop + 1f)
                 )
                 onFrameUpdate(current)
             }
@@ -153,15 +171,15 @@ class IslandAnimationEngine(
             }
         }
 
-        widthSpring = createSpring(widthHolder, 1f, updateListener, endListener)
-        heightSpring = createSpring(heightHolder, 1f, updateListener, endListener)
-        topSpring = createSpring(topHolder, 0.5f, null, endListener)
-        centerXSpring = createSpring(centerXHolder, 0.5f, null, endListener)
-        radiusSpring = createSpring(radiusHolder, 0.5f, null, endListener)
+        widthSpring = createSpring(widthHolder, 0.5f, updateListener, endListener)
+        heightSpring = createSpring(heightHolder, 0.5f, updateListener, endListener)
+        topSpring = createSpring(topHolder, 0.5f, updateListener, endListener)
+        centerXSpring = createSpring(centerXHolder, 0.5f, updateListener, endListener)
+        radiusSpring = createSpring(radiusHolder, 0.5f, updateListener, endListener)
         alphaSpring = createSpring(alphaHolder, 0.005f, updateListener, endListener)
-        scaleSpring = createSpring(scaleHolder, 0.005f, null, endListener)
-        secondaryWidthSpring = createSpring(secondaryWidthHolder, 1f, null, endListener)
-        secondaryAlphaSpring = createSpring(secondaryAlphaHolder, 0.005f, null, endListener)
+        scaleSpring = createSpring(scaleHolder, 0.005f, updateListener, endListener)
+        secondaryWidthSpring = createSpring(secondaryWidthHolder, 0.5f, updateListener, endListener)
+        secondaryAlphaSpring = createSpring(secondaryAlphaHolder, 0.005f, updateListener, endListener)
     }
 
     private fun createSpring(
@@ -202,6 +220,20 @@ class IslandAnimationEngine(
         scaleHolder.value = g.contentScale
         secondaryWidthHolder.value = g.secondaryWidth
         secondaryAlphaHolder.value = g.secondaryAlpha
+    }
+
+    private fun roughlySameGeometry(a: IslandGeometry, b: IslandGeometry): Boolean {
+        return a.visible == b.visible &&
+            a.isFullWidthCover == b.isFullWidthCover &&
+            kotlin.math.abs(a.width - b.width) < 0.5f &&
+            kotlin.math.abs(a.height - b.height) < 0.5f &&
+            kotlin.math.abs(a.top - b.top) < 0.5f &&
+            kotlin.math.abs(a.centerX - b.centerX) < 0.5f &&
+            kotlin.math.abs(a.cornerRadius - b.cornerRadius) < 0.5f &&
+            kotlin.math.abs(a.contentAlpha - b.contentAlpha) < 0.01f &&
+            kotlin.math.abs(a.secondaryWidth - b.secondaryWidth) < 0.5f &&
+            kotlin.math.abs(a.contentTop - b.contentTop) < 0.5f &&
+            kotlin.math.abs(a.contentBottom - b.contentBottom) < 0.5f
     }
 
     private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t

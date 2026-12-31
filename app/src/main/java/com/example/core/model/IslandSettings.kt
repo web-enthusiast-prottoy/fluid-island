@@ -27,7 +27,8 @@ enum class IndicatorType(val id: String, val label: String) {
     BATTERY_TEMP("battery_temp", "Battery temperature"),
     BATTERY_SAVER("battery_saver", "Battery saver"),
     REMAINING_CHARGE_TIME("remaining_charge_time", "Remaining charge time"),
-    LOW_BATTERY_ALERT("low_battery_alert", "Low battery indicator");
+    LOW_BATTERY_ALERT("low_battery_alert", "Low battery indicator"),
+    CLOCK("clock", "Clock (time)");
 
     companion object {
         fun fromId(id: String): IndicatorType? = entries.firstOrNull { it.id == id }
@@ -151,6 +152,8 @@ data class PositionSettings(
     val hideInLandscape: Boolean = true,
     val hideInFullscreen: Boolean = true,
     val compatibilityMode: CompatibilityMode = CompatibilityMode.SEAMLESS,
+    val coverStatusBarDuringAlerts: Boolean = true,
+    val coverStatusBarInIdle: Boolean = false,
     val landscapeHorizontalOffsetDp: Float = 0f,
     val landscapeVerticalOffsetDp: Float = 0f
 )
@@ -228,6 +231,7 @@ data class NotificationSettings(
     val autoExpand: Boolean = false,
     val hapticsOnArrival: Boolean = false,
     val dismissSystemNotification: Boolean = false,
+    val autoClearNativeNotificationOnShow: Boolean = false,
     val respectDoNotDisturb: Boolean = true,
     val queueLimit: Int = 30,
     val perAppOverrides: Map<String, PerAppOverride> = emptyMap()
