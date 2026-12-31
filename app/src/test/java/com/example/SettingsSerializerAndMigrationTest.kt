@@ -63,6 +63,36 @@ class SettingsSerializerAndMigrationTest {
     }
 
     @Test
+    fun `v1 settings migrate cleanly to v2 full-width status bar cover and left clock`() {
+        val v1Json = """
+            {
+              "schemaVersion": 1,
+              "enabled": true,
+              "position": {
+                "coverStatusBarDuringAlerts": false,
+                "coverStatusBarInIdle": false
+              },
+              "idleIndicators": {
+                "left": ["cellular_signal", "wifi", "network_type"],
+                "right": ["battery_percentage", "battery_icon", "charging_status"],
+                "enabled": ["cellular_signal", "wifi", "network_type", "battery_percentage", "battery_icon", "charging_status"]
+              }
+            }
+        """.trimIndent()
+
+        val parsed = SettingsSerializer.fromJson(v1Json)
+        assertTrue(parsed.isSuccess)
+        val migrated = parsed.getOrThrow()
+        assertEquals(2, migrated.schemaVersion)
+        assertTrue(migrated.position.coverStatusBarInIdle)
+        assertTrue(migrated.position.coverStatusBarDuringAlerts)
+        assertEquals(listOf(IndicatorType.CLOCK), migrated.indicators.leftIndicators)
+        assertTrue(IndicatorType.CLOCK in migrated.indicators.enabledIndicators)
+        assertTrue(IndicatorType.WIFI in migrated.indicators.rightIndicators)
+        assertTrue(IndicatorType.CELLULAR_SIGNAL in migrated.indicators.rightIndicators)
+    }
+
+    @Test
     fun `invalid schema version or malformed json fails cleanly without throwing`() {
         val badVersion = """{"schemaVersion": 99}"""
         assertTrue(SettingsSerializer.fromJson(badVersion).isFailure)

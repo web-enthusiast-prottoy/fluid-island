@@ -112,13 +112,12 @@ object IslandGeometryCalculator {
                 val targetH = dp(app.idleHeightDp).coerceIn(dp(26f), dp(64f))
                 if (canCoverStatusBar && pos.coverStatusBarInIdle) {
                     val barBottom = max(statusBarBottomPx, clampedTop + targetH)
-                    val radius = dp(16f).coerceIn(dp(4f), barBottom / 2f)
                     IslandGeometry(
                         width = screenWidthPx.toFloat(),
                         height = barBottom,
                         top = 0f,
                         centerX = screenWidthPx / 2f,
-                        cornerRadius = radius,
+                        cornerRadius = 0f,
                         contentAlpha = 1f,
                         contentScale = 1f,
                         visible = true,
@@ -145,8 +144,9 @@ object IslandGeometryCalculator {
             is IslandState.Compact -> {
                 val targetH = dp(app.compactHeightDp).coerceIn(dp(28f), dp(64f))
                 if (canCoverStatusBar && pos.coverStatusBarDuringAlerts) {
-                    val barBottom = max(statusBarBottomPx, clampedTop + targetH)
-                    val radius = dp(18f).coerceIn(dp(4f), barBottom / 2f)
+                    val cornerR = dp(14f)
+                    val barBottom = max(statusBarBottomPx + cornerR, clampedTop + targetH + dp(6f))
+                    val radius = cornerR.coerceIn(dp(4f), barBottom / 2f)
                     IslandGeometry(
                         width = screenWidthPx.toFloat(),
                         height = barBottom,
@@ -158,7 +158,7 @@ object IslandGeometryCalculator {
                         visible = true,
                         isFullWidthCover = true,
                         contentTop = clampedTop.coerceAtLeast(0f),
-                        contentBottom = (clampedTop + targetH).coerceAtMost(barBottom)
+                        contentBottom = (clampedTop + targetH).coerceAtMost(barBottom - dp(4f))
                     )
                 } else {
                     val rawW = usableWidth * (app.compactWidthPercent / 100f)
@@ -253,8 +253,9 @@ object IslandGeometryCalculator {
                 } else {
                     val targetH = dp(app.compactHeightDp).coerceIn(dp(28f), dp(58f))
                     if (canCoverStatusBar && pos.coverStatusBarDuringAlerts) {
-                        val barBottom = max(statusBarBottomPx, clampedTop + targetH)
-                        val radius = dp(18f).coerceIn(dp(4f), barBottom / 2f)
+                        val cornerR = dp(14f)
+                        val barBottom = max(statusBarBottomPx + cornerR, clampedTop + targetH + dp(6f))
+                        val radius = cornerR.coerceIn(dp(4f), barBottom / 2f)
                         IslandGeometry(
                             width = screenWidthPx.toFloat(),
                             height = barBottom,
@@ -266,7 +267,7 @@ object IslandGeometryCalculator {
                             visible = true,
                             isFullWidthCover = true,
                             contentTop = clampedTop.coerceAtLeast(0f),
-                            contentBottom = (clampedTop + targetH).coerceAtMost(barBottom)
+                            contentBottom = (clampedTop + targetH).coerceAtMost(barBottom - dp(4f))
                         )
                     } else {
                         val rawW = usableWidth * (min(app.compactWidthPercent, 78f) / 100f)
@@ -287,25 +288,44 @@ object IslandGeometryCalculator {
             }
 
             is IslandState.MultipleActivities -> {
-                val bubbleSize = dp(app.compactHeightDp).coerceIn(dp(28f), dp(48f))
-                val gap = dp(8f)
-                val maxMainW = usableWidth - bubbleSize - gap
-                val rawW = usableWidth * (min(app.compactWidthPercent, 74f) / 100f)
-                val targetW = rawW.coerceIn(dp(170f), max(dp(170f), maxMainW))
                 val targetH = dp(app.compactHeightDp).coerceIn(dp(28f), dp(58f))
-                val radius = app.compactCornerRadiusDp.let { dp(it) }.coerceIn(dp(4f), targetH / 2f)
-                IslandGeometry(
-                    width = targetW,
-                    height = targetH,
-                    top = clampedTop,
-                    centerX = clampCenterX(cameraCenterX, targetW, screenWidthPx, safeMarginPx),
-                    cornerRadius = radius,
-                    contentAlpha = 1f,
-                    contentScale = 1f,
-                    visible = true,
-                    secondaryWidth = bubbleSize,
-                    secondaryAlpha = 1f
-                )
+                if (canCoverStatusBar && pos.coverStatusBarDuringAlerts) {
+                    val cornerR = dp(14f)
+                    val barBottom = max(statusBarBottomPx + cornerR, clampedTop + targetH + dp(6f))
+                    val radius = cornerR.coerceIn(dp(4f), barBottom / 2f)
+                    IslandGeometry(
+                        width = screenWidthPx.toFloat(),
+                        height = barBottom,
+                        top = 0f,
+                        centerX = screenWidthPx / 2f,
+                        cornerRadius = radius,
+                        contentAlpha = 1f,
+                        contentScale = 1f,
+                        visible = true,
+                        isFullWidthCover = true,
+                        contentTop = clampedTop.coerceAtLeast(0f),
+                        contentBottom = (clampedTop + targetH).coerceAtMost(barBottom - dp(4f))
+                    )
+                } else {
+                    val bubbleSize = dp(app.compactHeightDp).coerceIn(dp(28f), dp(48f))
+                    val gap = dp(8f)
+                    val maxMainW = usableWidth - bubbleSize - gap
+                    val rawW = usableWidth * (min(app.compactWidthPercent, 74f) / 100f)
+                    val targetW = rawW.coerceIn(dp(170f), max(dp(170f), maxMainW))
+                    val radius = app.compactCornerRadiusDp.let { dp(it) }.coerceIn(dp(4f), targetH / 2f)
+                    IslandGeometry(
+                        width = targetW,
+                        height = targetH,
+                        top = clampedTop,
+                        centerX = clampCenterX(cameraCenterX, targetW, screenWidthPx, safeMarginPx),
+                        cornerRadius = radius,
+                        contentAlpha = 1f,
+                        contentScale = 1f,
+                        visible = true,
+                        secondaryWidth = bubbleSize,
+                        secondaryAlpha = 1f
+                    )
+                }
             }
         }
     }

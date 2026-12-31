@@ -51,6 +51,11 @@ class IslandOverlayService : Service(), IslandInteractionListener {
                 NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED -> {
                     c.syncEnvironmentSnapshot()
                 }
+                Intent.ACTION_TIME_TICK,
+                Intent.ACTION_TIME_CHANGED,
+                Intent.ACTION_TIMEZONE_CHANGED -> {
+                    c.overlayWindowController.refreshClock()
+                }
             }
         }
     }
@@ -158,6 +163,9 @@ class IslandOverlayService : Service(), IslandInteractionListener {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
             addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
         }
         ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         screenReceiverRegistered = true

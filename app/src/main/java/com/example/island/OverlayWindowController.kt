@@ -183,6 +183,10 @@ class OverlayWindowController(
         refreshDisplayMetrics(wm)
     }
 
+    fun refreshClock() {
+        overlayView?.redrawClockIfVisible()
+    }
+
     fun detach() {
         val view = overlayView
         val wm = activeWindowManager

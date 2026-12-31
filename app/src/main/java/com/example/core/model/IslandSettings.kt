@@ -153,26 +153,28 @@ data class PositionSettings(
     val hideInFullscreen: Boolean = true,
     val compatibilityMode: CompatibilityMode = CompatibilityMode.SEAMLESS,
     val coverStatusBarDuringAlerts: Boolean = true,
-    val coverStatusBarInIdle: Boolean = false,
+    val coverStatusBarInIdle: Boolean = true,
     val landscapeHorizontalOffsetDp: Float = 0f,
     val landscapeVerticalOffsetDp: Float = 0f
 )
 
 data class IndicatorSettings(
     val leftIndicators: List<IndicatorType> = listOf(
-        IndicatorType.CELLULAR_SIGNAL,
-        IndicatorType.WIFI,
-        IndicatorType.NETWORK_TYPE
+        IndicatorType.CLOCK
     ),
     val rightIndicators: List<IndicatorType> = listOf(
+        IndicatorType.CELLULAR_SIGNAL,
+        IndicatorType.NETWORK_TYPE,
+        IndicatorType.WIFI,
         IndicatorType.BATTERY_PERCENTAGE,
         IndicatorType.BATTERY_ICON,
         IndicatorType.CHARGING_STATUS
     ),
     val enabledIndicators: Set<IndicatorType> = setOf(
+        IndicatorType.CLOCK,
         IndicatorType.CELLULAR_SIGNAL,
-        IndicatorType.WIFI,
         IndicatorType.NETWORK_TYPE,
+        IndicatorType.WIFI,
         IndicatorType.BATTERY_PERCENTAGE,
         IndicatorType.BATTERY_ICON,
         IndicatorType.CHARGING_STATUS
@@ -391,6 +393,6 @@ data class IslandSettings(
     }
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 1
+        const val CURRENT_SCHEMA_VERSION = 2
     }
 }

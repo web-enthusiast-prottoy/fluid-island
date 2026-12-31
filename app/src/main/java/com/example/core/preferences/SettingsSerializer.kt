@@ -494,6 +494,48 @@ object SettingsSerializer {
                 )
             } else defaults.profileConfig
 
+            val migratedPosition = if (version < 2) {
+                position.copy(
+                    coverStatusBarDuringAlerts = true,
+                    coverStatusBarInIdle = true
+                )
+            } else position
+
+            val migratedIndicators = if (
+                version < 2 &&
+                IndicatorType.CLOCK !in indicators.leftIndicators &&
+                IndicatorType.CLOCK !in indicators.rightIndicators
+            ) {
+                IndicatorSettings(
+                    leftIndicators = listOf(IndicatorType.CLOCK),
+                    rightIndicators = listOf(
+                        IndicatorType.CELLULAR_SIGNAL,
+                        IndicatorType.NETWORK_TYPE,
+                        IndicatorType.WIFI
+                    ).filter { it in indicators.leftIndicators || it in indicators.rightIndicators } +
+                        indicators.rightIndicators.filter {
+                            it != IndicatorType.CELLULAR_SIGNAL &&
+                                it != IndicatorType.NETWORK_TYPE &&
+                                it != IndicatorType.WIFI
+                        },
+                    enabledIndicators = indicators.enabledIndicators + IndicatorType.CLOCK,
+                    showBatteryPercentage = indicators.showBatteryPercentage,
+                    batteryIconStyle = indicators.batteryIconStyle,
+                    showChargingIcon = indicators.showChargingIcon,
+                    chargingGreenFill = indicators.chargingGreenFill,
+                    lowBatteryThreshold = indicators.lowBatteryThreshold,
+                    criticalBatteryThreshold = indicators.criticalBatteryThreshold,
+                    lowBatteryColorHex = indicators.lowBatteryColorHex,
+                    criticalBatteryColorHex = indicators.criticalBatteryColorHex,
+                    normalBatteryColorHex = indicators.normalBatteryColorHex,
+                    cellularStyle = indicators.cellularStyle,
+                    showOnlyWhenActive = indicators.showOnlyWhenActive,
+                    wifiCoexistenceShowCellular = indicators.wifiCoexistenceShowCellular,
+                    showIdleIndicatorsInCompact = indicators.showIdleIndicatorsInCompact,
+                    networkSpeedIntervalMs = indicators.networkSpeedIntervalMs
+                )
+            } else indicators
+
             IslandSettings(
                 schemaVersion = IslandSettings.CURRENT_SCHEMA_VERSION,
                 enabled = root.optBoolean("enabled", defaults.enabled),
@@ -503,8 +545,8 @@ object SettingsSerializer {
                 activeProfile = ProfilePreset.entries.firstOrNull { it.id == root.optString("activeProfile") } ?: defaults.activeProfile,
                 profileConfig = profileConfig,
                 appearance = appearance,
-                position = position,
-                indicators = indicators,
+                position = migratedPosition,
+                indicators = migratedIndicators,
                 notifications = notifications,
                 animation = animation,
                 gestures = gestures,

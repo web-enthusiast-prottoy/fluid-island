@@ -2,6 +2,7 @@ package com.example.island
 
 import android.content.Context
 import android.graphics.*
+import android.os.Build
 import android.provider.Settings
 import android.text.TextPaint
 import android.text.TextUtils
@@ -116,6 +117,12 @@ class FluidIslandView(
         if (windowOffsetX != offsetX || windowOffsetY != offsetY) {
             windowOffsetX = offsetX
             windowOffsetY = offsetY
+            invalidate()
+        }
+    }
+
+    fun redrawClockIfVisible() {
+        if (currentGeometry.visible && currentState is IslandState.Idle) {
             invalidate()
         }
     }
@@ -499,8 +506,8 @@ class FluidIslandView(
                 if (status.battery.percentage in 0..currentSettings.indicators.lowBatteryThreshold && !status.battery.isCharging) 10f * density else 0f
             }
             IndicatorType.CLOCK -> {
-                metaPaint.textSize = 10.5f * spScale
-                metaPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                metaPaint.textSize = 11.5f * spScale
+                metaPaint.typeface = systemTypeface(600)
                 metaPaint.measureText(formattedClockTime()) + 2f * density
             }
         }
@@ -523,7 +530,7 @@ class FluidIslandView(
             IndicatorType.NETWORK_TYPE -> {
                 metaPaint.textSize = 10f * spScale
                 metaPaint.color = Color.argb(intAlpha, 232, 236, 242)
-                metaPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                metaPaint.typeface = systemTypeface(700)
                 drawCenteredText(canvas, generationLabel(status.network.generation), x, cy, metaPaint)
             }
             IndicatorType.BLUETOOTH -> {
@@ -534,24 +541,25 @@ class FluidIslandView(
             IndicatorType.VPN -> {
                 metaPaint.textSize = 8.5f * spScale
                 metaPaint.color = Color.argb(intAlpha, 167, 139, 250)
-                metaPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                metaPaint.typeface = systemTypeface(700)
                 drawCenteredText(canvas, "VPN", x, cy, metaPaint)
             }
             IndicatorType.AIRPLANE_MODE -> {
                 metaPaint.textSize = 9.5f * spScale
                 metaPaint.color = Color.argb(intAlpha, 251, 191, 36)
+                metaPaint.typeface = systemTypeface(400)
                 drawCenteredText(canvas, "✈", x, cy, metaPaint)
             }
             IndicatorType.NETWORK_SPEED -> {
                 metaPaint.textSize = 9.5f * spScale
                 metaPaint.color = Color.argb(intAlpha, 180, 190, 205)
-                metaPaint.typeface = Typeface.SANS_SERIF
+                metaPaint.typeface = systemTypeface(400)
                 drawCenteredText(canvas, formatSpeed(status.network.downloadBytesPerSec), x, cy, metaPaint)
             }
             IndicatorType.BATTERY_PERCENTAGE -> {
                 metaPaint.textSize = 10.5f * spScale
                 metaPaint.color = Color.argb(intAlpha, 245, 247, 250)
-                metaPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                metaPaint.typeface = systemTypeface(600)
                 drawCenteredText(canvas, "${status.battery.percentage}%", x, cy, metaPaint)
             }
             IndicatorType.BATTERY_ICON -> drawBatteryPill(canvas, x, cy, width, status.battery, intAlpha)
@@ -559,6 +567,7 @@ class FluidIslandView(
             IndicatorType.BATTERY_TEMP -> {
                 metaPaint.textSize = 9.5f * spScale
                 metaPaint.color = Color.argb(intAlpha, 200, 205, 214)
+                metaPaint.typeface = systemTypeface(400)
                 drawCenteredText(canvas, "${status.battery.temperatureCelsius?.toInt() ?: 0}°", x, cy, metaPaint)
             }
             IndicatorType.BATTERY_SAVER -> {
@@ -569,6 +578,7 @@ class FluidIslandView(
             IndicatorType.REMAINING_CHARGE_TIME -> {
                 metaPaint.textSize = 9.5f * spScale
                 metaPaint.color = Color.argb(intAlpha, 74, 222, 128)
+                metaPaint.typeface = systemTypeface(500)
                 drawCenteredText(canvas, "${status.battery.remainingChargeMinutes ?: 0}m", x, cy, metaPaint)
             }
             IndicatorType.LOW_BATTERY_ALERT -> {
@@ -577,9 +587,9 @@ class FluidIslandView(
                 canvas.drawCircle(x + width / 2f, cy, 3.5f * density, badgePaint)
             }
             IndicatorType.CLOCK -> {
-                metaPaint.textSize = 10.5f * spScale
+                metaPaint.textSize = 11.5f * spScale
                 metaPaint.color = Color.argb(intAlpha, 245, 247, 250)
-                metaPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                metaPaint.typeface = systemTypeface(600)
                 drawCenteredText(canvas, formattedClockTime(), x, cy, metaPaint)
             }
         }
@@ -734,7 +744,7 @@ class FluidIslandView(
             val graphemeTruncated = NotificationParser.truncateGraphemes(msgRaw, app.compactMaxChars)
             messagePaint.textSize = app.messageFontSizeSp * spScale
             messagePaint.color = withAlpha(parseHexColor(app.messageColorHex, Color.LTGRAY), intAlpha)
-            messagePaint.typeface = Typeface.SANS_SERIF
+            messagePaint.typeface = systemTypeface(400)
             val fitted = TextUtils.ellipsize(graphemeTruncated, messagePaint, availableMsgW, TextUtils.TruncateAt.END).toString()
             val textW = messagePaint.measureText(fitted)
             val drawX = when (app.messageAlignment) {
@@ -771,7 +781,7 @@ class FluidIslandView(
 
         metaPaint.textSize = 11.5f * spScale
         metaPaint.color = withAlpha(parseHexColor(app.metaColorHex, Color.GRAY), intAlpha)
-        metaPaint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        metaPaint.typeface = systemTypeface(500)
         drawCenteredText(canvas, notif.appName, hx, headerCy, metaPaint)
 
         val timeText = formatRelativeTime(notif.postedAt) + if (queueCount > 0) " • +$queueCount" else ""
@@ -800,7 +810,7 @@ class FluidIslandView(
         val bodyTop = mainTop + 24f * density
         messagePaint.textSize = app.expandedMessageFontSizeSp * spScale
         messagePaint.color = withAlpha(parseHexColor(app.messageColorHex, Color.LTGRAY), intAlpha)
-        messagePaint.typeface = Typeface.SANS_SERIF
+        messagePaint.typeface = systemTypeface(400)
         val staticLayout = layoutCache.getOrCreateExpandedLayout(notif.key, bodyText, messagePaint, textMaxW.toInt())
         canvas.save()
         canvas.translate(textStartX, bodyTop)
@@ -858,7 +868,7 @@ class FluidIslandView(
         val rightCy = zones.rightZone.centerY()
         senderPaint.textSize = 11.5f * spScale
         senderPaint.color = Color.argb(intAlpha, 245, 247, 250)
-        senderPaint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        senderPaint.typeface = systemTypeface(500)
 
         when (activity) {
             is ActivityModel.Music -> {
@@ -967,12 +977,13 @@ class FluidIslandView(
                 val maxW = (rect.right - pad - tx - 30f * density).coerceAtLeast(40f)
                 senderPaint.textSize = 14f * spScale
                 senderPaint.color = Color.argb(intAlpha, 255, 255, 255)
-                senderPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                senderPaint.typeface = systemTypeface(700)
                 val t = TextUtils.ellipsize(activity.trackTitle, senderPaint, maxW, TextUtils.TruncateAt.END).toString()
                 drawCenteredText(canvas, t, tx, topY + 12f * density, senderPaint)
 
                 metaPaint.textSize = 12f * spScale
                 metaPaint.color = Color.argb(intAlpha, 165, 175, 190)
+                metaPaint.typeface = systemTypeface(400)
                 val a = TextUtils.ellipsize(activity.artist, metaPaint, maxW, TextUtils.TruncateAt.END).toString()
                 drawCenteredText(canvas, a, tx, topY + 30f * density, metaPaint)
 
@@ -1068,7 +1079,7 @@ class FluidIslandView(
         val cx = bubbleRect.centerX()
         val cy = bubbleRect.centerY()
         metaPaint.textSize = 9.5f * spScale
-        metaPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        metaPaint.typeface = systemTypeface(700)
         when (activity) {
             is ActivityModel.Timer -> {
                 metaPaint.color = Color.argb(intAlpha, 251, 146, 60)
@@ -1111,7 +1122,7 @@ class FluidIslandView(
         canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, pillButtonPaint)
         metaPaint.textSize = 11.5f * spScale
         metaPaint.color = Color.argb(alpha, 245, 247, 252)
-        metaPaint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        metaPaint.typeface = systemTypeface(500)
         drawCenteredText(canvas, label, rect.centerX() - metaPaint.measureText(label) / 2f, rect.centerY(), metaPaint)
     }
 
@@ -1179,10 +1190,19 @@ class FluidIslandView(
     private fun withAlpha(color: Int, alpha: Int): Int =
         Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
 
+    private fun systemTypeface(weight: Int): Typeface {
+        return if (Build.VERSION.SDK_INT >= 28) {
+            Typeface.create(Typeface.DEFAULT, weight, false)
+        } else {
+            if (weight >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+    }
+
     private fun typefaceForWeight(weight: FontWeightOption): Typeface = when (weight) {
-        FontWeightOption.REGULAR -> Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        FontWeightOption.MEDIUM -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        FontWeightOption.SEMIBOLD, FontWeightOption.BOLD -> Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        FontWeightOption.REGULAR -> systemTypeface(400)
+        FontWeightOption.MEDIUM -> systemTypeface(500)
+        FontWeightOption.SEMIBOLD -> systemTypeface(600)
+        FontWeightOption.BOLD -> systemTypeface(700)
     }
 
     private fun generationLabel(gen: NetworkGeneration): String = when (gen) {

@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,7 +28,6 @@ fun PositioningScreen(
     diagnostics: DiagnosticsSnapshot,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
     val previewMode by viewModel.previewMode.collectAsState()
     val pos = settings.position
 
@@ -63,7 +61,7 @@ fun PositioningScreen(
             SettingsGroup {
                 SettingsSliderRow(
                     title = "Top position (vertical offset)",
-                    subtitle = "Move notch up (-dp) or down (+dp). Switch off status bar cover below to move the outer pill edge freely.",
+                    subtitle = "Move notch content up (-dp) or down (+dp) while keeping native top icons hidden underneath.",
                     value = pos.verticalOffsetDp,
                     valueRange = -24f..80f,
                     unit = " dp",
@@ -188,7 +186,7 @@ fun PositioningScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsSwitchRow(
                     title = "Cover full status bar on alerts & activities",
-                    subtitle = "Expands black bar edge-to-edge from top 0dp so native clock, network & battery icons stay hidden underneath",
+                    subtitle = "Hides native clock, network, Wi-Fi & battery behind a solid black bar during notifications, music & timers",
                     checked = pos.coverStatusBarDuringAlerts,
                     onCheckedChange = { v -> viewModel.updateSettings { it.copy(position = it.position.copy(coverStatusBarDuringAlerts = v)) } },
                     testTag = "cover_status_bar_alerts_switch"
@@ -196,15 +194,15 @@ fun PositioningScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsSwitchRow(
                     title = "Full-width Idle status bar replacement",
-                    subtitle = "Hides native Vivo status bar in Idle mode and shows only Fluid Island's own indicators & optional clock",
+                    subtitle = "Recommended: keeps native network, Wi-Fi & battery completely hidden in Idle and renders Fluid Island's native-font clock & icons cleanly",
                     checked = pos.coverStatusBarInIdle,
                     onCheckedChange = { v -> viewModel.updateSettings { it.copy(position = it.position.copy(coverStatusBarInIdle = v)) } },
                     testTag = "cover_status_bar_idle_switch"
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsSwitchRow(
-                    title = "Hide incoming notification icon from top bar",
-                    subtitle = "Clears native status bar notification icon immediately when shown in Fluid Island",
+                    title = "Hide incoming notification icon from tray & shade",
+                    subtitle = "Also cancels the native system notification on arrival (unnecessary while full-width black bar is ON)",
                     checked = settings.notifications.autoClearNativeNotificationOnShow,
                     onCheckedChange = { v ->
                         viewModel.updateSettings { it.copy(notifications = it.notifications.copy(autoClearNativeNotificationOnShow = v)) }

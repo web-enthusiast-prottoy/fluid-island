@@ -189,8 +189,7 @@ fun PrivacyBackupScreen(
             text = {
                 Text(
                     text = report,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace
+                    style = MaterialTheme.typography.bodySmall
                 )
             },
             confirmButton = {

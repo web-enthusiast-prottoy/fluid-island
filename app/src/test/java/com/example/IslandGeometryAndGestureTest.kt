@@ -56,8 +56,40 @@ class IslandGeometryAndGestureTest {
         assertEquals(540f, idle.centerX, 1f)
         assertEquals(540f, compact.centerX, 1f)
         assertEquals(540f, expanded.centerX, 1f)
-        assertTrue(compact.width > idle.width)
+        assertTrue(idle.isFullWidthCover)
+        assertTrue(compact.isFullWidthCover)
+        assertEquals(1080f, idle.width, 0.1f)
+        assertEquals(1080f, compact.width, 0.1f)
+        assertTrue(compact.height > idle.height)
+        assertTrue(compact.bottom - compact.cornerRadius >= cutout.statusBarHeightPx)
         assertTrue(expanded.height > compact.height)
+
+        val floatingSettings = settings.copy(
+            position = settings.position.copy(
+                coverStatusBarInIdle = false,
+                coverStatusBarDuringAlerts = false
+            )
+        )
+        val floatingIdle = IslandGeometryCalculator.computeTarget(
+            state = IslandState.Idle(SystemStatus()),
+            settings = floatingSettings,
+            screenWidthPx = 1080,
+            screenHeightPx = 2400,
+            density = 3f,
+            cutout = cutout
+        )
+        val floatingCompact = IslandGeometryCalculator.computeTarget(
+            state = IslandState.Compact(
+                IslandNotification("k", "p", "a", "s", "t", "m", 0L, null, null, null, 3, null, false, false, false, false),
+                SystemStatus()
+            ),
+            settings = floatingSettings,
+            screenWidthPx = 1080,
+            screenHeightPx = 2400,
+            density = 3f,
+            cutout = cutout
+        )
+        assertTrue(floatingCompact.width > floatingIdle.width)
 
         val zones = IslandGeometryCalculator.computeZones(compact, settings, 3f, cutout)
         assertTrue(zones.leftZone.right <= zones.cameraExclusion.left)
@@ -88,6 +120,7 @@ class IslandGeometryAndGestureTest {
         val floatingSettings = IslandSettings(
             position = PositionSettings(
                 coverStatusBarDuringAlerts = false,
+                coverStatusBarInIdle = false,
                 verticalOffsetDp = -20f
             )
         )
@@ -105,6 +138,7 @@ class IslandGeometryAndGestureTest {
         val pushedDownSettings = IslandSettings(
             position = PositionSettings(
                 coverStatusBarDuringAlerts = false,
+                coverStatusBarInIdle = false,
                 verticalOffsetDp = 16f
             )
         )
@@ -124,7 +158,8 @@ class IslandGeometryAndGestureTest {
         val coverSettings = IslandSettings(
             position = PositionSettings(
                 coverStatusBarDuringAlerts = true,
-                coverStatusBarInIdle = true
+                coverStatusBarInIdle = true,
+                verticalOffsetDp = 16f
             )
         )
         val coveredIdle = IslandGeometryCalculator.computeTarget(
@@ -139,6 +174,7 @@ class IslandGeometryAndGestureTest {
         assertEquals(0f, coveredIdle.top, 0.1f)
         assertEquals(1080f, coveredIdle.width, 0.1f)
         assertTrue(coveredIdle.height >= 100f)
+        assertTrue(coveredIdle.contentTop > 0f)
     }
 
     @Test
