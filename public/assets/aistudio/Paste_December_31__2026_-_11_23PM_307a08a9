@@ -1,0 +1,958 @@
+ROLE
+
+Act as a principal Android software engineer, System UI specialist, senior UI/UX designer, and mobile performance engineer with extensive expertise in Kotlin, Jetpack Compose, Android system services, WindowManager, notification listeners, physics-based animations, and Vivo OriginOS.
+
+You are responsible for designing, developing, testing, debugging, and building a complete native Android application called Fluid Island.
+
+PRIMARY INSTRUCTIONS
+
+Read the entire attached "fluid-island-implementation-plan.md" file before starting development.
+
+Treat that document as the primary product specification and technical implementation guide. Do not omit requirements, simplify important features, or silently substitute alternative behaviors.
+
+Build the actual functioning application, not merely a UI demonstration or simulated prototype.
+
+Make reasonable engineering decisions independently. When a requirement conflicts with Android platform restrictions, implement the closest supported alternative and document the limitation.
+
+PROJECT OBJECTIVE
+
+Build a highly customizable, system-wide Dynamic Island application inspired by Apple's original iPhone Dynamic Island, specifically optimized for my Vivo X200 Pro running OriginOS.
+
+The application should feel like an integrated operating system feature rather than a third-party application.
+
+It must display real notifications from installed applications, real-time system indicators, and supported live activities through an animated overlay around the physical front-facing camera.
+
+The core application must work without root access, bootloader unlocking, custom ROMs, or modifications to Android system files.
+
+NON-NEGOTIABLE TECHNICAL REQUIREMENTS
+
+- Build a native Android application.
+- Use Kotlin as the primary programming language.
+- Use Jetpack Compose for the application's settings interface.
+- Use a custom native Android View and Canvas renderer for the Dynamic Island where appropriate.
+- Use WindowManager for the system-wide overlay.
+- Use NotificationListenerService for actual incoming notifications.
+- Use AndroidX physics-based spring animations.
+- Use Kotlin Coroutines and StateFlow for reactive state management.
+- Use Jetpack DataStore for persistent preferences.
+- Use standard Android SDK APIs.
+- Use Gradle Kotlin DSL.
+- Choose compatible stable dependency versions.
+- Support Android 12 and newer.
+- Optimize specifically for recent Android versions and Vivo OriginOS.
+
+DO NOT build this as a React application, website, PWA, WebView wrapper, Flutter application, or browser-based simulation.
+
+DO NOT introduce Gemini API integration, Firebase, authentication, cloud storage, advertisements, analytics, subscriptions, or a backend. This application does not require artificial intelligence or internet connectivity.
+
+1. DYNAMIC ISLAND DESIGN
+
+The default visual appearance must closely resemble the original iPhone Dynamic Island.
+
+Design requirements:
+
+- Pure solid black background: #000000.
+- 100% opacity.
+- No gradient.
+- No glassmorphism by default.
+- No transparency.
+- No reflective highlights.
+- No borders.
+- No shadows.
+- No metallic or three-dimensional appearance.
+- Clean, compact typography.
+- Smooth rounded pill geometry.
+- Precise alignment around the physical front-facing camera.
+
+The island must be a single continuously transforming surface.
+
+Do not create a separate notification card below the island. Do not create connecting shapes between the island and notifications.
+
+Do not draw a fake camera in the actual overlay. Detect and accommodate the real physical camera cutout.
+
+2. CORE ISLAND STATES
+
+State A: Idle
+
+The idle island should remain visible across supported unlocked applications.
+
+LEFT SIDE:
+
+- Cellular signal strength.
+- Wi-Fi connection indicator.
+- Mobile network type, such as 4G or 5G.
+- Additional connectivity indicators according to user preferences.
+
+CENTER:
+
+- Reserved space for the physical camera cutout.
+- No text or icons may overlap the camera.
+
+RIGHT SIDE:
+
+- Real-time battery percentage.
+- Battery icon with accurate fill level.
+- Charging lightning indicator when connected to a charger.
+- Green battery fill while charging.
+- Configurable battery colors for low battery and normal operation.
+
+All indicators must reflect actual system information.
+
+State B: Compact notification
+
+Whenever an eligible notification arrives, automatically transition from idle to compact mode using a smooth liquid-style horizontal expansion.
+
+The notification must NOT automatically expand vertically.
+
+LEFT SIDE:
+
+- Original application icon.
+- Sender's name immediately beside the icon.
+
+CENTER:
+
+- Physical camera cutout.
+
+RIGHT SIDE:
+
+- Short message preview.
+
+For example:
+
+[WhatsApp icon] Tanvir    [Camera]    Free tomorrow?
+
+Do not show the application name in compact mode by default.
+
+Do not display unnecessary labels such as "New message" when the real message preview is available.
+
+Temporarily hide idle network and battery indicators while showing the notification.
+
+Automatically truncate long names and messages without overlapping the camera.
+
+State C: Expanded notification
+
+Only transition to expanded notification mode when the user taps the compact island.
+
+The same black surface should expand horizontally and vertically using smooth physics-based animations.
+
+Display:
+
+- Application icon.
+- Application name.
+- Sender's full available name.
+- Complete available notification message.
+- Notification timestamp.
+- Sender profile picture when available.
+- Supported notification actions.
+- Reply action when supported through RemoteInput.
+- Open application or conversation action.
+
+The expanded state must never appear as a disconnected card.
+
+State D: Dismissal
+
+When the user swipes upward on either compact or expanded notification mode:
+
+- Track the finger movement continuously.
+- Contract the island geometry toward its idle state.
+- Fade out notification content naturally.
+- Restore the network and battery indicators.
+- Keep the physical camera anchor stationary.
+- Complete the transition with a smooth spring animation.
+
+By default, dismiss only the island preview, not the original Android notification.
+
+Allow users to change this behavior in settings.
+
+3. ANIMATION ENGINE
+
+Animation quality is a primary product requirement, not an optional enhancement.
+
+Implement a centralized animation engine that supports:
+
+- Physics-based spring animations.
+- Interruptible transitions.
+- Continuous geometry interpolation.
+- Independently animated width, height, corner radius, content opacity, and content scale.
+- Smooth content replacement.
+- Gesture-driven dismissal.
+- Velocity-based gesture completion.
+- Elastic expansion and contraction.
+- Subtle optional haptic feedback.
+- Reduced-motion accessibility support.
+
+Keep the camera position fixed throughout all animations.
+
+Use the current interpolated geometry and velocity when interrupting an existing animation. Never abruptly restart an animation from its initial state.
+
+Initial animation configuration:
+
+- Spring stiffness: 450.
+- Damping ratio: 0.82.
+- Compact transition target: 350–450 ms.
+- Expanded transition target: 400–500 ms.
+- Dismissal target: 250–350 ms.
+- Content fade duration: 150 ms.
+- Maximum visual overshoot: approximately 3%.
+- Swipe-up distance threshold: 24 dp.
+
+These are starting values, not hardcoded final values. Expose them through customization settings.
+
+Target smooth rendering at up to 120 Hz when supported by the device and Android window system.
+
+Do not continuously render frames when the island is stationary.
+
+4. REAL NOTIFICATION ENGINE
+
+Implement Android NotificationListenerService with proper user authorization.
+
+The application must receive actual eligible notifications from installed applications, including but not limited to:
+
+- WhatsApp.
+- Messenger.
+- Instagram.
+- Gmail.
+- Telegram.
+- SMS.
+- Facebook.
+- YouTube.
+- Other installed applications.
+
+Do not hardcode support exclusively for these applications.
+
+Extract available notification information using standard Android notification APIs:
+
+- Notification key.
+- Package name.
+- Application icon.
+- Sender information.
+- Notification title.
+- Message body.
+- MessagingStyle information.
+- Person metadata.
+- Large notification icon.
+- Notification timestamp.
+- Notification ranking.
+- Conversation identifier.
+- Group summary information.
+- Content PendingIntent.
+- Available notification actions.
+- RemoteInput actions.
+
+Use structured messaging information whenever available, with generic notification metadata as a fallback.
+
+Do not invent sender names, messages, profile pictures, or notification actions.
+
+Implement:
+
+- Notification filtering.
+- Per-app rules.
+- Notification deduplication.
+- Notification queue management.
+- Notification priority.
+- Group notification handling.
+- Repeated message merging.
+- Notification expiration.
+- Notification removal handling.
+- Supported inline replies.
+- Supported mark-as-read actions.
+- Supported conversation opening.
+
+Do not show old notifications as newly received when the listener reconnects.
+
+Respect Android's sensitive notification restrictions, including protected OTP information.
+
+5. REAL SYSTEM INFORMATION
+
+Implement independent event-driven providers for:
+
+- Battery percentage.
+- Charging state.
+- Battery temperature where available.
+- Battery saver status.
+- Cellular signal strength.
+- Network generation.
+- Wi-Fi connectivity.
+- Wi-Fi signal strength where available.
+- Dual SIM information where permitted.
+- Bluetooth connectivity.
+- VPN status.
+- Airplane mode.
+- Network speed where measurable.
+- Flashlight status.
+
+Use appropriate Android APIs, including:
+
+- BatteryManager.
+- TelephonyManager.
+- TelephonyCallback.
+- ConnectivityManager.
+- NetworkCapabilities.
+- WifiManager.
+- BluetoothManager.
+- PowerManager.
+- CameraManager.
+- TrafficStats.
+
+Do not use fake or hardcoded data in production mode.
+
+Simulated information may only exist in a clearly labeled testing or preview mode.
+
+If information is unavailable because of device limitations or missing permissions, hide that indicator or provide an explicit unavailable state.
+
+6. LIVE ACTIVITIES
+
+Implement an extensible live activity architecture supporting:
+
+Music and media
+
+- Album artwork.
+- Song title.
+- Artist name.
+- Playback state.
+- Playback progress.
+- Previous track.
+- Play/pause.
+- Next track.
+- Animated playback indicator.
+
+Use authorized Android MediaSession APIs.
+
+Support compatible media applications such as Spotify, YouTube Music, and other media players.
+
+Charging
+
+- Charging connection animation.
+- Current battery percentage.
+- Persistent charging indicator in idle mode.
+- Supported charging information where available.
+
+Flashlight
+
+- Flashlight status.
+- Compact flashlight indicator.
+- Supported flashlight toggle.
+
+Timers
+
+- Built-in countdown timer.
+- Remaining time.
+- Pause, resume, and stop controls.
+- Supported third-party timer notifications where available.
+
+Calls
+
+- Incoming call information where available.
+- Caller name where permitted.
+- Active call duration.
+- Supported call actions.
+
+Do not pretend to control phone calls if the required Android permissions, roles, or notification actions are unavailable.
+
+Other supported live activities
+
+- Google Maps navigation.
+- File download progress.
+- Bluetooth device connections.
+- Screen recording status.
+- Food delivery progress.
+- Ride-sharing progress.
+- Sports score updates.
+- Package delivery notifications.
+
+Third-party activity integrations must use information actually exposed by notifications or supported APIs.
+
+Implement optional simultaneous activity support with a secondary compact bubble when there is sufficient screen space.
+
+7. COMPLETE SETTINGS APPLICATION
+
+Build a beautiful, minimal, professional native settings application.
+
+The settings UI should be clean, easy to navigate, responsive, and visually consistent. Avoid excessive gradients, decorative illustrations, oversized cards, unnecessary shadows, or generic AI-generated dashboard styling.
+
+Use grouped settings sections, clear typography, meaningful icons, and live previews.
+
+Support light mode, dark mode, and following the system theme.
+
+Main dashboard
+
+Include:
+
+- Master enable/disable switch.
+- Current service status.
+- Notification access status.
+- Overlay permission status.
+- Background operation status.
+- Live Dynamic Island preview.
+- Test notification button.
+- Quick pause functionality.
+- Navigation to all customization sections.
+
+Every control must be functional.
+
+Appearance settings
+
+Allow customization of:
+
+- Idle width and height.
+- Compact width and height.
+- Expanded width and maximum height.
+- Corner radius for every state.
+- Horizontal padding.
+- Vertical padding.
+- Internal spacing.
+- Camera clearance.
+- Background color.
+- Background opacity.
+- Text color.
+- Sender font size.
+- Sender font weight.
+- Message font size.
+- App icon size.
+- App icon shape.
+- Original or monochrome icons.
+- Message alignment.
+- Sender alignment.
+- Text truncation behavior.
+- Maximum compact message length.
+- Expanded content length.
+- Optional app accent colors.
+- Optional borders and shadows.
+- Adaptive sizing according to notification content.
+
+Keep pure solid black as the default appearance.
+
+Optional transparent or glass-style presets may be provided separately, but do not replace the agreed default black design.
+
+Position and calibration
+
+Implement:
+
+- Automatic camera cutout detection.
+- Automatic camera-centered alignment.
+- Manual horizontal offset.
+- Manual vertical offset.
+- Drag-to-position calibration.
+- Fine adjustment controls.
+- Adjustable camera exclusion zone.
+- Left and right content spacing.
+- Portrait and landscape configurations.
+- Display resolution and density adaptation.
+- Safe screen margins.
+- Fullscreen behavior settings.
+- Reset to automatic positioning.
+
+Use Android DisplayCutout information where available.
+
+System indicator settings
+
+Allow users to independently enable, disable, reorder, and configure every idle indicator.
+
+Users should be able to choose which indicators appear on the left or right.
+
+Support drag-and-drop ordering.
+
+Provide:
+
+- Battery percentage visibility.
+- Battery icon style.
+- Charging icon visibility.
+- Battery color thresholds.
+- Cellular signal style.
+- Wi-Fi indicator visibility.
+- Mobile network type visibility.
+- Dual SIM visibility.
+- VPN indicator.
+- Bluetooth indicator.
+- Airplane mode indicator.
+- Network speed indicator.
+- Battery temperature indicator.
+- Battery saver indicator.
+
+If insufficient space is available, use configurable indicator priority rather than overlapping the physical camera or other content.
+
+Notification settings
+
+Provide:
+
+- Enable all eligible applications.
+- Select individual applications.
+- Application search.
+- Per-app enable/disable.
+- Compact notification duration.
+- Expanded notification duration.
+- Persistent notification mode.
+- Show or hide sender names.
+- Full name or first name.
+- Show or hide app icons.
+- Show or hide app names.
+- Show or hide message previews.
+- Maximum preview characters.
+- Notification priority.
+- Silent notification behavior.
+- Ongoing notification behavior.
+- Duplicate notification handling.
+- Group notification handling.
+- Notification queue behavior.
+- Respect Do Not Disturb.
+- Auto-dismiss settings.
+- Optional auto-expansion.
+- Notification interruption behavior.
+
+Auto-expansion must be disabled by default.
+
+Per-app settings
+
+Each application should have its own customizable configuration.
+
+Support overrides for:
+
+- Appearance.
+- Notification duration.
+- Priority.
+- App icon style.
+- Message visibility.
+- Sender visibility.
+- Privacy settings.
+- Animation preferences.
+- Gesture behavior.
+- Notification categories.
+
+Per-app settings should inherit global preferences unless explicitly overridden.
+
+Animation settings
+
+Include live previews and controls for:
+
+- Animation speed.
+- Spring stiffness.
+- Damping ratio.
+- Elasticity.
+- Overshoot.
+- Content fade speed.
+- Content entry delay.
+- Content scaling.
+- Gesture resistance.
+- Dismissal velocity.
+- Haptic feedback.
+- Reduced motion.
+- Supported refresh rate preferences.
+
+Include presets:
+
+- iOS-inspired, default.
+- Smooth.
+- Snappy.
+- Elastic.
+- Minimal.
+- Custom.
+
+Gesture settings
+
+Allow customization of:
+
+- Single tap.
+- Double tap.
+- Long press.
+- Swipe up.
+- Swipe down.
+- Swipe left.
+- Swipe right.
+
+Provide independent gesture configurations for idle, compact notifications, expanded notifications, and live activities.
+
+Default gestures:
+
+- Tap compact notification: expand.
+- Swipe up: dismiss and restore idle.
+- Swipe left/right: navigate pending notifications.
+- Long press: supported quick actions.
+- Tap idle: disabled.
+
+Visibility settings
+
+Allow configurable island visibility for:
+
+- Home screen.
+- Normal applications.
+- Selected applications.
+- Fullscreen applications.
+- Games.
+- Landscape orientation.
+- Lock screen.
+- Screen recording.
+- Battery saver mode.
+- Do Not Disturb.
+
+Hide sensitive notification previews on the lock screen by default.
+
+Profiles and automation
+
+Support customizable profiles:
+
+- Default.
+- Gaming.
+- Work.
+- Driving.
+- Sleep.
+- Privacy.
+- Battery saving.
+- Minimal.
+
+Allow manual activation and supported automatic activation based on time, battery state, charging state, and Do Not Disturb.
+
+Foreground-app-based automation should only be implemented using appropriate supported access.
+
+Backup and configuration
+
+Include:
+
+- Export settings as JSON.
+- Import settings from JSON.
+- Configuration schema versioning.
+- Preference migrations.
+- Reset individual settings sections.
+- Factory reset.
+- Configuration validation.
+
+Do not export private notification content.
+
+8. APPLICATION ARCHITECTURE
+
+Use a clean, maintainable architecture with clearly separated responsibilities.
+
+Implement components equivalent to:
+
+- IslandStateEngine.
+- IslandState.
+- IslandEvent.
+- IslandRenderer.
+- IslandGeometry.
+- IslandAnimationEngine.
+- IslandGestureHandler.
+- IslandContentLayout.
+- OverlayWindowController.
+- IslandOverlayService.
+- IslandNotificationService.
+- NotificationParser.
+- NotificationFilter.
+- NotificationDeduplicator.
+- NotificationQueue.
+- NotificationActionHandler.
+- BatteryProvider.
+- NetworkProvider.
+- MediaProvider.
+- BluetoothProvider.
+- CallProvider.
+- TimerProvider.
+- FlashlightProvider.
+- SettingsRepository.
+- PermissionManager.
+- DiagnosticsManager.
+
+Use a centralized, serialized state machine.
+
+Individual providers and Android services must publish events rather than directly manipulating the island's UI.
+
+The renderer must receive a unified island state.
+
+Support interruption and restoration of ongoing activities when ordinary notifications arrive.
+
+Keep the previous valid activity state so it can be restored after temporary notification dismissal.
+
+9. CRITICAL VIVO ORIGINOS COMPATIBILITY
+
+This is the highest-priority technical investigation.
+
+Before developing the entire settings interface, implement a functional overlay feasibility prototype.
+
+Verify whether the application can:
+
+- Render around the physical camera cutout.
+- Remain visible across supported applications.
+- Correctly receive touch gestures.
+- Avoid blocking unrelated screen interactions.
+- Coexist with Vivo's native status bar.
+- Avoid duplicate system indicators.
+- Coexist with or disable conflicting native Origin Island features through supported settings.
+- Remain operational under Vivo's background process restrictions.
+
+Use TYPE_APPLICATION_OVERLAY as the initial rendering backend.
+
+If technically appropriate, implement an optional TYPE_ACCESSIBILITY_OVERLAY backend with explicit user authorization and appropriate disclosure.
+
+Do not assume that either overlay type can automatically cover, remove, or replace Android System UI.
+
+Do not use hidden APIs, unauthorized privilege escalation, root commands, restricted permission bypasses, or unsupported system modifications.
+
+Implement three compatibility modes:
+
+1. Seamless mode: camera-centered island with native icon conflicts resolved wherever supported.
+2. Coexistence mode: camera-centered island retaining necessary native status bar elements.
+3. Fallback mode: nearest technically supported positioning with clearly disclosed limitations.
+
+The desired outcome is seamless mode.
+
+If seamless mode cannot be achieved, do not silently substitute fallback mode and claim that the requirement is completed.
+
+Provide device-specific diagnostics and instructions.
+
+10. PERMISSIONS AND ONBOARDING
+
+Create a polished onboarding sequence.
+
+Guide the user through:
+
+1. Introduction and interaction demonstration.
+2. Notification access.
+3. Overlay permission.
+4. Optional accessibility access if needed.
+5. Camera detection and calibration.
+6. Connectivity permissions as needed.
+7. Vivo background operation configuration.
+8. Native Origin Island conflict configuration.
+9. Application selection.
+10. Test notification.
+11. Activation.
+
+Only request permissions when required.
+
+Handle missing, denied, restricted, and revoked permissions gracefully.
+
+Do not falsely indicate that permissions have been granted.
+
+If sideloading introduces Android restricted-settings requirements, explain the legitimate user-controlled settings process.
+
+Use an appropriately declared foreground service when required and follow current Android foreground service restrictions.
+
+11. PRIVACY AND SECURITY
+
+This application will process private notifications. Privacy is mandatory.
+
+Requirements:
+
+- No INTERNET permission unless I explicitly approve a future feature requiring it.
+- No external API calls.
+- No analytics.
+- No advertisements.
+- No cloud storage.
+- No transmitting notification content.
+- No notification content in diagnostic logs.
+- No persistent notification history by default.
+- Hide private notification previews when the device is locked.
+- Respect Android's protected notification content.
+- Provide configurable banking and sensitive application filters.
+- Provide a privacy profile.
+- Provide a clear stored data action.
+- Store notification action handles in memory.
+- Clear sensitive cached content when permissions are revoked.
+
+Do not use accessibility services to scrape private content from other applications.
+
+12. PERFORMANCE AND RELIABILITY
+
+Optimize for the Vivo X200 Pro's display and hardware capabilities.
+
+Engineering targets:
+
+- Smooth animations at the device's supported refresh rate, targeting 120 Hz.
+- Animation start within approximately 150 ms of receiving a notification listener callback.
+- Frame processing within the available frame budget.
+- Low idle CPU utilization.
+- Minimal additional battery consumption.
+- Bounded memory usage.
+- No unnecessary wake locks.
+- No continuous background polling.
+- No unnecessary rendering while stationary.
+
+Use event-driven callbacks for battery and network state.
+
+Pause unnecessary processing when the screen is off.
+
+Handle:
+
+- Screen lock and unlock.
+- App switching.
+- Configuration changes.
+- Screen rotation.
+- Display resolution changes.
+- Service recreation.
+- Notification listener reconnection.
+- Device reboot where permitted.
+- Permission revocation.
+- Low memory.
+- Background service restrictions.
+- Battery saver.
+- Multiple concurrent notifications.
+
+Do not attempt to bypass a deliberate user force-stop.
+
+Implement diagnostics that expose actual service and permission status without recording private message content.
+
+13. DEVELOPMENT STRATEGY
+
+Implement the project incrementally in the following order:
+
+Phase 0: Feasibility
+
+Create an installable native Android application containing a working system overlay, basic camera calibration, touch interaction, and permission handling.
+
+Test overlay position, status bar conflicts, and window behavior before proceeding.
+
+Phase 1: Core island
+
+Implement:
+
+- Solid black pill.
+- Camera alignment.
+- Idle layout.
+- Real network and battery indicators.
+- Geometry rendering.
+- Spring animations.
+
+Phase 2: Notifications
+
+Implement:
+
+- Real notification listener.
+- Notification parsing.
+- Compact notification arrival.
+- Tap-to-expand.
+- Swipe-up dismissal.
+- Notification queue.
+- Deduplication.
+- Available notification actions.
+
+Phase 3: Settings
+
+Implement the complete customization interface, live previews, persistent preferences, application-specific rules, animation settings, and gesture settings.
+
+Phase 4: Live activities
+
+Implement supported media, timer, charging, flashlight, Bluetooth, call, and progress notification integrations.
+
+Phase 5: Advanced customization
+
+Implement profiles, visibility rules, configuration import/export, privacy controls, and advanced appearance options.
+
+Phase 6: Stability and release
+
+Perform debugging, automated testing, performance profiling, permission testing, lifecycle testing, and build verification.
+
+Produce a complete installable project.
+
+Do not stop after generating the UI or an initial prototype. Continue through the feasible implementation phases within the available development environment.
+
+If a phase requires physical Vivo device validation, explicitly identify that checkpoint instead of pretending that emulator testing is sufficient.
+
+14. ACCEPTANCE CRITERIA
+
+The core application is considered successful only when:
+
+- A real notification from WhatsApp or Messenger reaches the island.
+- The island initially displays notifications in compact mode.
+- The compact layout contains the application icon and sender on the left and a short message on the right.
+- The application name is hidden in compact mode by default.
+- The camera remains stationary and unobstructed.
+- Tapping the compact island expands it.
+- Swiping upward restores the idle layout.
+- The idle layout displays actual network information on the left.
+- Actual battery and charging information appears on the right.
+- The island background is pure solid black by default.
+- Animations are smooth and interruptible.
+- There are no separate connected notification cards.
+- Customization settings genuinely affect the renderer.
+- Preferences survive application restarts.
+- Notification permissions work correctly.
+- Background operation is functional wherever supported.
+- Private notification information remains on the device.
+- The project compiles successfully.
+
+15. TESTING REQUIREMENTS
+
+Write automated tests for:
+
+- Notification parsing.
+- Notification deduplication.
+- Notification priority.
+- Queue management.
+- Island state transitions.
+- Gesture decisions.
+- Configuration validation.
+- Preference migrations.
+- Per-app preference inheritance.
+- Privacy filtering.
+- Missing notification fields.
+- Permission state handling.
+
+Use the available Android emulator for testing.
+
+Where the emulator cannot reproduce Vivo-specific behavior, create a physical-device test checklist.
+
+Do not mark tests as passed unless they have actually been executed successfully.
+
+16. REQUIRED DELIVERABLES
+
+Produce:
+
+- Complete native Kotlin Android source code.
+- Functional Jetpack Compose settings application.
+- Working overlay renderer.
+- Real notification listening service.
+- Actual system information providers.
+- Animation and gesture engine.
+- Persistent configuration.
+- AndroidManifest.xml.
+- Complete Gradle configuration.
+- Required application resources.
+- Automated tests.
+- README.md.
+- IMPLEMENTATION_STATUS.md.
+- DEVICE_COMPATIBILITY.md.
+- CHANGELOG.md.
+- APK or installation-ready Android project, depending on available build capabilities.
+
+The README must include installation instructions, permission setup, Vivo-specific configuration, troubleshooting, and build instructions.
+
+IMPLEMENTATION_STATUS.md must distinguish between:
+
+- Implemented and tested.
+- Implemented but not device-tested.
+- Partially implemented.
+- Blocked by Android restrictions.
+- Not yet implemented.
+
+Do not hide incomplete features.
+
+17. DEVELOPMENT QUALITY RULES
+
+- Do not create fake buttons.
+- Do not create placeholder settings that have no effect.
+- Do not simulate real notifications in production mode.
+- Do not use fake battery or connectivity data.
+- Do not leave core functionality as TODO comments.
+- Do not unnecessarily redesign the agreed island.
+- Do not replace functionality with screenshots.
+- Do not introduce unnecessary dependencies.
+- Do not remove existing working functionality while implementing new features.
+- Do not ignore compiler errors.
+- Do not claim a successful build without verifying it.
+- Do not claim Vivo compatibility without physical device testing.
+
+After each implementation phase, inspect the codebase, execute available build and test commands, resolve errors, and update the implementation status documentation.
+
+Prioritize functional correctness, stability, privacy, performance, and native-quality animations over decorative design.
+
+FINAL EXECUTION INSTRUCTION
+
+Start implementing the application now.
+
+Do not merely respond with a development plan, architecture explanation, sample snippets, or a description of what you intend to build.
+
+Create the actual project files and implement the application.
+
+Begin with the technically riskiest component: a real, functional, camera-centered system-wide Android overlay.
+
+Use the attached implementation plan as the complete reference specification and preserve all agreed design and interaction requirements.
+
+Build, test, debug, and progressively implement the application until you have reached the most complete working state supported by the development environment.

@@ -1,0 +1,6 @@
+{
+  "name": "Fluid Island",
+  "description": "Customizable, system-wide Dynamic Island overlay with real notifications, live indicators, and physics-based animations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

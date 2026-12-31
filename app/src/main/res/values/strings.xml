@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Fluid Island</string>
+    <string name="notification_service_label">Fluid Island Notification Access</string>
+    <string name="accessibility_service_label">Fluid Island Overlay Backend (Optional)</string>
+    <string name="accessibility_service_description">Optional system overlay backend used only when standard overlay placement cannot align with the camera cutout. Fluid Island never reads or scrapes screen content.</string>
+    <string name="fgs_channel_name">Fluid Island Service</string>
+    <string name="fgs_channel_desc">Keeps the Fluid Island camera overlay active</string>
+    <string name="fgs_notification_title">Fluid Island active</string>
+    <string name="fgs_notification_body">Tap to customize appearance, position, and rules</string>
+</resources>
